@@ -80,6 +80,7 @@ function RootStack() {
         <Stack.Screen name="settings/account" options={{ title: 'Account · Gymly' }} />
         <Stack.Screen name="settings/body-profile" options={{ title: 'Edit My Fitness Goals · Gymly' }} />
         <Stack.Screen name="fitness" options={{ title: 'My Fitness Goals · Gymly' }} />
+        <Stack.Screen name="settings/reminders" options={{ title: 'Workout reminders · Gymly' }} />
       </Stack.Protected>
     </Stack>
   );

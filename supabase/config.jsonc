@@ -465,6 +465,11 @@
     // },
   },
 
+  // send-reminders authenticates itself: cron calls carry the Vault secret, app calls a user JWT.
+  "functions": {
+    "send-reminders": { "verify_jwt": false }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
