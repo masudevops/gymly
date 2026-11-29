@@ -22,7 +22,9 @@ test('featured programs, level filter and a preview with guidance', async ({ pag
   // Explore from the Golden Era card (other featured plans sit beside it in the carousel).
   const goldenCard = page.locator('div').filter({ has: page.getByText('Golden Era Split: Classic', { exact: true }) }).filter({ has: page.getByRole('button', { name: 'Explore program' }) });
   await goldenCard.last().getByRole('button', { name: 'Explore program' }).click();
-  await expect(visibleText(page, 'Golden Era Split: Classic')).toBeVisible();
+  // The Programs tab can still be on screen mid-transition, so wait for the detail route first.
+  await expect(page).toHaveURL(/\/programs\/[0-9a-f-]{36}$/);
+  await expect(visibleText(page, 'Golden Era Split: Classic').first()).toBeVisible();
   await expect(visibleText(page, 'Muscles worked')).toBeVisible();
   await expect(visibleText(page, 'Progression')).toBeVisible();
   await expect(visibleText(page, /not affiliated with or endorsed by/, false)).toBeVisible();
