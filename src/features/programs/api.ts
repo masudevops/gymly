@@ -179,6 +179,8 @@ export function programDaySeed(day: ProgramDay, enrollmentId: string, week: numb
       restSeconds: e.rest_seconds,
       progression: e.reps_min === null ? null : { repsMin: e.reps_min, repsMax: e.reps_max ?? e.reps_min, equipment: e.exercise.equipment },
       alternatives: parseAlternatives(e.notes),
+      // "Superset with …" notes link to the next exercise; "Optional: superset …" is left to the user.
+      supersetWithNext: /superset with/i.test(e.notes ?? '') && !/optional/i.test(e.notes ?? ''),
     })),
   };
 }

@@ -9,7 +9,7 @@ import { useExercisePicker } from '@/features/exercises/picker';
 import { useProfile } from '@/features/profile/api';
 import { useLastSets, useRecentSessions } from '@/features/workout/api';
 import { ExerciseCard, RestTimerBar, useNow } from '@/features/workout/components';
-import { isSetComplete, workoutStats } from '@/features/workout/model';
+import { isSetComplete, supersetLayout, workoutStats } from '@/features/workout/model';
 import { overloadHint } from '@/features/workout/overload';
 import { useWorkoutStore } from '@/features/workout/store';
 import { confirm } from '@/lib/confirm';
@@ -42,6 +42,7 @@ export default function WorkoutScreen() {
   }
 
   const stats = workoutStats(active);
+  const supersets = supersetLayout(active.exercises);
   const elapsed = (now - new Date(active.startedAt).getTime()) / 1000;
 
   const pickExercises = () => {
@@ -129,6 +130,7 @@ export default function WorkoutScreen() {
                   hint={hintsOn && e.progression ? overloadHint(e.kind, e.progression, recent.data?.[e.exerciseId] ?? [], unit) : null}
                   unit={unit}
                   defaultRest={profile?.rest_seconds ?? 90}
+                  superset={supersets[i]}
                 />
               ))
             )}
