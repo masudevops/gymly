@@ -214,3 +214,38 @@ describe('swapExercise and addWarmups', () => {
     expect(w.exercises[0].sets.map((s) => [s.isWarmup, s.weightKg])).toEqual([[true, 20], [true, 50], [false, null], [false, null], [false, null]]);
   });
 });
+
+describe('supersets', () => {
+  const three = () => M.addExercises(M.startWorkout(), [bench, pullup, plank]);
+
+  it('links an exercise with the next and labels the run', () => {
+    let w = three();
+    w = M.linkWithNext(w, w.exercises[0].key);
+    expect(M.supersetLayout(w.exercises)).toEqual([{ label: 'A', first: true, last: false }, { label: 'A', first: false, last: true }, null]);
+    w = M.linkWithNext(w, w.exercises[1].key); // extend to a tri-set
+    expect(M.supersetLayout(w.exercises).map((x) => x?.last)).toEqual([false, false, true]);
+  });
+
+  it('dissolves a group left with one exercise, and ignores the last exercise or unknown keys', () => {
+    let w = three();
+    w = M.linkWithNext(w, w.exercises[0].key);
+    w = M.unlinkSuperset(w, w.exercises[1].key);
+    expect(w.exercises.every((e) => !e.supersetId)).toBe(true);
+    const last = three();
+    expect(M.linkWithNext(last, last.exercises[2].key)).toBe(last);
+    expect(M.linkWithNext(last, 'nope')).toBe(last);
+  });
+
+  it('seeds supersets from program notes', () => {
+    const w = M.startWorkout(new Date(), {
+      id: null,
+      name: 'Chest & Back',
+      exercises: [
+        { exercise: bench, targetSets: 3, targetRepsMin: 8, restSeconds: 90, supersetWithNext: true },
+        { exercise: pullup, targetSets: 3, targetRepsMin: 8, restSeconds: 90 },
+        { exercise: plank, targetSets: 2, targetRepsMin: 30, restSeconds: 45 },
+      ],
+    });
+    expect(M.supersetLayout(w.exercises).map((x) => x?.label ?? null)).toEqual(['A', 'A', null]);
+  });
+});

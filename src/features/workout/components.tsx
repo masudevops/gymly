@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { ArrowLeftRight, Check, ChevronDown, ChevronUp, Disc3, Flame, Info, Minus, Plus, Timer, Trash2, TrendingDown, TrendingUp, X } from 'lucide-react-native';
+import { ArrowLeftRight, Check, ChevronDown, ChevronUp, Disc3, Flame, Info, Link2, Minus, Plus, Timer, Trash2, TrendingDown, TrendingUp, Unlink, X } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, TextInput, View } from 'react-native';
 
@@ -14,7 +14,7 @@ import { warmupSets } from '@/lib/warmup';
 import { colors } from '@/theme/tokens';
 
 import type { LastSet } from './api';
-import { isSetComplete, type SetEntry, type WorkoutExercise } from './model';
+import { isSetComplete, type SetEntry, type SupersetInfo, type WorkoutExercise } from './model';
 import { canApply, formatLast, formatSuggestion, type Hint } from './overload';
 import { useWorkoutStore } from './store';
 
@@ -83,6 +83,7 @@ function SetRow({
   previous,
   unit,
   restSeconds,
+  restAfter,
 }: {
   exercise: WorkoutExercise;
   set: SetEntry;
@@ -91,6 +92,8 @@ function SetRow({
   previous: LastSet | undefined;
   unit: Unit;
   restSeconds: number;
+  /** False inside a superset until its last exercise: you move straight to the next exercise. */
+  restAfter: boolean;
 }) {
   const updateSet = useWorkoutStore((s) => s.updateSet);
   const removeSet = useWorkoutStore((s) => s.removeSet);
@@ -111,7 +114,7 @@ function SetRow({
       patch({ done: true });
     }
     haptic('success');
-    if (!set.isWarmup) startRest(restSeconds);
+    if (!set.isWarmup && restAfter) startRest(restSeconds);
   };
 
   return (
@@ -232,8 +235,10 @@ function Pill({ icon, label, onPress, active }: { icon: React.ReactNode; label: 
  * Quick tools under the exercise name: swap it, see plates per side (barbell lifts) and add a warm-up ramp
  * (weighted exercises with a known working weight and no warm-ups yet).
  */
-function ExerciseTools({ exercise, previous, unit }: { exercise: WorkoutExercise; previous: LastSet[] | undefined; unit: Unit }) {
+function ExerciseTools({ exercise, previous, unit, superset, hasNext }: { exercise: WorkoutExercise; previous: LastSet[] | undefined; unit: Unit; superset: SupersetInfo; hasNext: boolean }) {
   const addWarmups = useWorkoutStore((s) => s.addWarmups);
+  const link = useWorkoutStore((s) => s.linkWithNext);
+  const unlink = useWorkoutStore((s) => s.unlinkSuperset);
   const [showPlates, setShowPlates] = useState(false);
   const barbell = exercise.equipment === 'barbell';
   const weighted = exercise.kind === 'weight_reps';
@@ -251,6 +256,8 @@ function ExerciseTools({ exercise, previous, unit }: { exercise: WorkoutExercise
         <Pill icon={<ArrowLeftRight color={colors.muted} size={14} />} label="Swap" onPress={() => router.push({ pathname: '/exercises/swap', params: { key: exercise.key } })} />
         {barbell && <Pill icon={<Disc3 color={showPlates ? colors.volt : colors.muted} size={14} />} label="Plates" active={showPlates} onPress={() => setShowPlates(!showPlates)} />}
         {ramp.length > 0 && <Pill icon={<Flame color={colors.muted} size={14} />} label="Warm-up" onPress={() => addWarmups(exercise.key, ramp)} />}
+        {hasNext && (!superset || superset.last) && <Pill icon={<Link2 color={colors.muted} size={14} />} label="Superset" onPress={() => link(exercise.key)} />}
+        {superset && <Pill icon={<Unlink color={colors.muted} size={14} />} label="Unlink" onPress={() => unlink(exercise.key)} />}
       </View>
       {showPlates && (
         <AppText variant="caption" className="px-1 text-fg" accessibilityLiveRegion="polite">
@@ -275,6 +282,7 @@ export function ExerciseCard({
   hint,
   unit,
   defaultRest,
+  superset = null,
 }: {
   exercise: WorkoutExercise;
   index: number;
@@ -283,6 +291,7 @@ export function ExerciseCard({
   hint?: Hint | null;
   unit: Unit;
   defaultRest: number;
+  superset?: SupersetInfo;
 }) {
   const addSet = useWorkoutStore((s) => s.addSet);
   const moveExercise = useWorkoutStore((s) => s.moveExercise);
@@ -291,7 +300,12 @@ export function ExerciseCard({
   const unitLabel = exercise.kind === 'weight_reps' ? unit : exercise.kind === 'duration' ? 'sec' : '';
 
   return (
-    <View className="rounded-2xl border border-line bg-surface p-3">
+    <View className={cn('rounded-2xl border bg-surface p-3', superset ? 'border-l-4 border-line border-l-volt' : 'border-line')}>
+      {superset && (
+        <AppText variant="caption" className="mb-1 pl-2 font-semibold uppercase tracking-wider text-volt">
+          Superset {superset.label}{superset.last ? ' · rest after this one' : ' · go straight to the next'}
+        </AppText>
+      )}
       <View className="mb-2 flex-row items-center gap-1 pl-2">
         <AppText variant="heading" className="flex-1 text-volt" numberOfLines={1}>
           {exercise.name}
@@ -311,7 +325,7 @@ export function ExerciseCard({
       </View>
 
       {hint && <HintLine exercise={exercise} hint={hint} unit={unit} />}
-      <ExerciseTools exercise={exercise} previous={previous} unit={unit} />
+      <ExerciseTools exercise={exercise} previous={previous} unit={unit} superset={superset} hasNext={index < total - 1} />
 
       <View className="mb-1 flex-row items-center gap-2 px-2">
         <AppText variant="caption" className="w-9 text-center">SET</AppText>
@@ -331,6 +345,7 @@ export function ExerciseCard({
           previous={prev}
           unit={unit}
           restSeconds={exercise.restSeconds ?? defaultRest}
+          restAfter={!superset || superset.last}
         />
       ))}
 
