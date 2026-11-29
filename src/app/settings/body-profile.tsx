@@ -15,6 +15,8 @@ import { displayToKg } from '@/lib/fitness';
 import { formatWeight, parseNumber } from '@/lib/format';
 
 type Experience = 'beginner' | 'intermediate' | 'advanced';
+type Access = 'full_gym' | 'dumbbells' | 'bodyweight';
+const SESSION_OPTIONS = ['30', '45', '60', '75', '90'] as const;
 
 /** Edit goal, target weight, experience and body details. Everything is optional. */
 export default function BodyProfileScreen() {
@@ -30,6 +32,8 @@ function Editor({ p, latestKg }: { p: NonNullable<ReturnType<typeof useProfile>[
   const save = useSaveBodyProfile();
   const [goal, setGoal] = useState<FitnessGoal | null>(p.goal);
   const [experience, setExperience] = useState<Experience | null>(p.experience);
+  const [access, setAccess] = useState<Access | null>(p.equipment_access);
+  const [minutes, setMinutes] = useState<string>(p.session_minutes ? String(p.session_minutes) : '');
   const [target, setTarget] = useState(p.target_weight_kg === null ? '' : formatWeight(Number(p.target_weight_kg), unit));
   const [body, setBody] = useState<BodyDraft>(() => draftFrom(p, latestKg, unit));
   const [showErrors, setShowErrors] = useState(false);
@@ -55,6 +59,8 @@ function Editor({ p, latestKg }: { p: NonNullable<ReturnType<typeof useProfile>[
         profile: {
           goal,
           experience,
+          equipment_access: access,
+          session_minutes: minutes ? Number(minutes) : null,
           target_weight_kg: roundedTarget,
           birth_year: parsed.age === null ? null : birthYearFor(parsed.age),
           sex: parsed.sex,
@@ -114,6 +120,33 @@ function Editor({ p, latestKg }: { p: NonNullable<ReturnType<typeof useProfile>[
           onChange={(e) => setExperience(e || null)}
           options={[{ value: 'beginner', label: 'Beginner' }, { value: 'intermediate', label: 'Intermediate' }, { value: 'advanced', label: 'Advanced' }]}
         />
+      </View>
+
+      <AppText variant="heading" className="mb-1 mt-8">Training setup</AppText>
+      <AppText variant="caption" className="mb-3">Used to recommend programs that fit your equipment and schedule.</AppText>
+      <View className="gap-4">
+        <View className="gap-1.5">
+          <AppText variant="label">Equipment</AppText>
+          <View className="self-start">
+            <Segmented<Access | ''>
+              label="Equipment"
+              value={access ?? ''}
+              onChange={(a) => setAccess(a || null)}
+              options={[{ value: 'full_gym', label: 'Full gym' }, { value: 'dumbbells', label: 'Dumbbells' }, { value: 'bodyweight', label: 'Bodyweight' }]}
+            />
+          </View>
+        </View>
+        <View className="gap-1.5">
+          <AppText variant="label">Session length (minutes)</AppText>
+          <View className="self-start">
+            <Segmented<(typeof SESSION_OPTIONS)[number] | ''>
+              label="Session length"
+              value={(minutes as (typeof SESSION_OPTIONS)[number]) || ''}
+              onChange={setMinutes}
+              options={SESSION_OPTIONS.map((m) => ({ value: m, label: m }))}
+            />
+          </View>
+        </View>
       </View>
 
       <AppText variant="heading" className="mb-3 mt-8">Body</AppText>

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { collectErrors, input, signUp, tap, uniqueEmail, visibleText } from './helpers';
+import { autoAcceptDialogs, collectErrors, input, signUp, sql, tap, uniqueEmail, visibleText } from './helpers';
 
 const field = (page: Page, label: string) => page.getByLabel(label, { exact: true }).filter({ visible: true });
 
@@ -65,4 +65,47 @@ test('minors get BMI without adult categories or calorie targets; invalid input 
   await expect(visibleText(page, 'Adult categories don’t apply under 18')).toBeVisible();
   await expect(visibleText(page, /Calorie targets are for adults/, false)).toBeVisible();
   await expect(field(page, 'Maintenance')).toHaveCount(0);
+});
+
+test('log, edit and delete measurements with an optional waist; Progress shows the body summary', async ({ page }) => {
+  autoAcceptDialogs(page);
+  await signUp(page, 'measure');
+  await page.goto('/body-weight');
+  await input(page, 'e.g. 80.5').fill('82');
+  await input(page, 'e.g. 84').fill('86');
+  await tap(page, 'Save');
+  const todayRow = page.getByRole('button', { name: /^Edit entry for / }).filter({ visible: true }).first();
+  await expect(todayRow).toContainText('82 kg');
+  await expect(todayRow).toContainText('waist 86 cm');
+
+  // Edit today's entry: the form loads both values, so changing weight keeps the waist.
+  await todayRow.click();
+  await input(page, 'e.g. 80.5').fill('81.5');
+  await tap(page, 'Save');
+  await expect(todayRow).toContainText('81.5 kg');
+  await expect(todayRow).toContainText('waist 86 cm');
+
+  await tap(page, 'Yesterday');
+  await input(page, 'e.g. 80.5').fill('82.4');
+  await tap(page, 'Save');
+  await expect(page.getByRole('button', { name: /^Edit entry for / }).filter({ visible: true })).toHaveCount(2);
+
+  await page.goto('/progress');
+  await expect(visibleText(page, 'Weekly average')).toBeVisible();
+  await expect(visibleText(page, '86 cm')).toBeVisible();
+
+  await page.goto('/body-weight');
+  await page.getByRole('button', { name: /^Delete entry for / }).filter({ visible: true }).last().click();
+  await expect(page.getByRole('button', { name: /^Edit entry for / }).filter({ visible: true })).toHaveCount(1);
+});
+
+test('recommendations respect equipment and explain why', async ({ page }) => {
+  const email = await signUp(page, 'equip', { experience: 'Intermediate', days: 3 });
+  sql(`update public.profiles set equipment_access = 'dumbbells', session_minutes = 45 where id = (select id from auth.users where email = '${email}')`);
+  await page.goto('/programs');
+  await page.getByRole('radio', { name: '3 days per week' }).filter({ visible: true }).click();
+  // The intermediate 3-day plan needs barbells, so the dumbbell plan gets the badge.
+  const badge = page.locator('div').filter({ hasText: 'Recommended for you' }).filter({ hasText: 'Home Dumbbell Builder' }).filter({ hasNotText: '3-Day Strength Base' });
+  await expect(badge.filter({ visible: true }).first()).toBeVisible();
+  await expect(visibleText(page, /because it fits 3 days a week.*dumbbells at home/, false)).toBeVisible();
 });

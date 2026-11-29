@@ -9,7 +9,8 @@ import { DailyQuote } from '@/features/motivation/daily-quote';
 import { useProfile } from '@/features/profile/api';
 import { useActiveProgram, usePrograms } from '@/features/programs/api';
 import { FeaturedCard, ProgramCard } from '@/features/programs/components';
-import { availableDayCounts, defaultDayCount, recommendedProgramId, type Level } from '@/features/programs/recommend';
+import { estimateSessionMinutes } from '@/features/programs/model';
+import { availableDayCounts, defaultDayCount, equipmentFits, recommendationReasons, recommendedProgramId, type Level, type Prefs } from '@/features/programs/recommend';
 import { UpNextCard } from '@/features/programs/up-next-card';
 import { TabTitle } from '@/features/share/share-gymly';
 import { cn } from '@/lib/cn';
@@ -72,7 +73,17 @@ export default function ProgramsScreen() {
   const days = pickedDays ?? defaultDayCount(profile?.training_days, counts);
   const level = pickedLevel ?? profile?.experience ?? 'beginner';
   const matching = catalog.filter((p) => p.days_per_week === days && p.id !== active?.program_id);
-  const recommendedId = recommendedProgramId(matching, level, profile?.goal);
+  // Goal, equipment and session length from the body profile tailor the badge; each is optional.
+  const prefs: Prefs = { goal: profile?.goal, equipment: profile?.equipment_access, sessionMinutes: profile?.session_minutes };
+  const scored = matching.map((p) => ({
+    ...p,
+    equipment: [...new Set(p.program_days.flatMap((d) => d.program_day_exercises.flatMap((e) => (e.exercise ? [e.exercise.equipment] : []))))],
+    maxMinutes: Math.max(0, ...p.program_days.map((d) => estimateSessionMinutes(d.program_day_exercises))),
+  }));
+  const recommendedId = recommendedProgramId(scored, level, prefs);
+  // Badge only a plan at the chosen level, unless none at that level suits the user's equipment.
+  const levelFits = scored.some((p) => p.level === level && equipmentFits(p.equipment, prefs.equipment));
+  const recommended = scored.find((p) => p.id === recommendedId && (p.level === level || !levelFits));
   // Recommended plan first, then the rest by closeness to the chosen level.
   const rank = { beginner: 0, intermediate: 1, advanced: 2 } as const;
   const ordered = [...matching].sort(
@@ -123,11 +134,17 @@ export default function ProgramsScreen() {
               <DaysPicker counts={counts} value={days} onChange={setPickedDays} />
               <AppText variant="label" className="mb-2 mt-5">Experience level</AppText>
               <Segmented label="Experience level" options={LEVEL_OPTIONS} value={level} onChange={setPickedLevel} />
+              {recommended && days !== null && (
+                <AppText variant="caption" className="mt-4">
+                  Recommended for you because it fits {recommendationReasons(recommended, level, days, prefs).join(', ')}.
+                  {!profile?.equipment_access || !profile?.session_minutes ? ' Add your equipment and session length in Profile → Body profile & goals to tailor it.' : ''}
+                </AppText>
+              )}
               <View className="mt-4 gap-3">
                 {ordered.length === 0 ? (
                   <EmptyState title={`You're already on the ${days}-day plan`} body="Pick another number of days to see other plans." />
                 ) : (
-                  ordered.map((p) => <ProgramCard key={p.id} p={p} recommended={p.id === recommendedId && p.level === level} />)
+                  ordered.map((p) => <ProgramCard key={p.id} p={p} recommended={p.id === recommended?.id} />)
                 )}
               </View>
             </>
