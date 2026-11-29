@@ -331,6 +331,11 @@ isOneToOne: false
 "update_workout":
 { Args: { "payload": Json }; Returns: string
                            },
+"weekly_exercise_sets":
+{ Args: { "p_tz": string,"p_weeks": number }; Returns: {
+              "exercise_id": string,"primary_muscle": Database["public"]['Enums']["muscle_group"],"primary_regions": (Database["public"]['Enums']["muscle_region"])[],"secondary_muscles": (Database["public"]['Enums']["muscle_group"])[],"secondary_regions": (Database["public"]['Enums']["muscle_region"])[],"sets": number,"week_start": string
+            }[]
+                           },
 "weekly_muscle_sets":
 { Args: { "p_tz": string,"p_weeks": number }; Returns: {
               "muscle": Database["public"]['Enums']["muscle_group"],"sets": number,"week_start": string

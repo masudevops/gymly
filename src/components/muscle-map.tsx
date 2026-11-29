@@ -13,10 +13,13 @@ import { colors } from '@/theme/tokens';
 import { BACK, FRONT, type FigureArt } from './muscle-map-paths';
 
 const INACTIVE = colors.line;
+/** Heatmap shades, light to heavy (tier 1–4). */
+export const HEAT_COLORS = ['#3F4D1A', colors['volt-muted'], colors['volt-dim'], colors.volt] as const;
 const MIRROR = 'translate(200,0) scale(-1,1)';
 
-function Half({ art, primary, secondary }: { art: FigureArt; primary: Set<MuscleRegion>; secondary: Set<MuscleRegion> }) {
-  const fill = (r: MuscleRegion) => (primary.has(r) ? colors.volt : secondary.has(r) ? colors['volt-muted'] : INACTIVE);
+type Fill = (r: MuscleRegion) => string;
+
+function Half({ art, fill }: { art: FigureArt; fill: Fill }) {
   return (
     <>
       {art.body.map((d, i) => <Path key={`b${i}`} d={d} fill={colors.raised} />)}
@@ -28,18 +31,12 @@ function Half({ art, primary, secondary }: { art: FigureArt; primary: Set<Muscle
   );
 }
 
-function Figure({ art, label, height, primary, secondary }: {
-  art: FigureArt;
-  label: string;
-  height: number;
-  primary: Set<MuscleRegion>;
-  secondary: Set<MuscleRegion>;
-}) {
+function Figure({ art, label, height, fill }: { art: FigureArt; label: string; height: number; fill: Fill }) {
   return (
     <View className="flex-1 items-center gap-1">
       <Svg width="100%" height={height} viewBox="0 0 200 400">
-        <G><Half art={art} primary={primary} secondary={secondary} /></G>
-        <G transform={MIRROR}><Half art={art} primary={primary} secondary={secondary} /></G>
+        <G><Half art={art} fill={fill} /></G>
+        <G transform={MIRROR}><Half art={art} fill={fill} /></G>
       </Svg>
       <AppText variant="caption">{label}</AppText>
     </View>
@@ -59,6 +56,7 @@ export function MuscleMap({ primary, secondary, compact = false }: { primary: Mu
   const p = new Set(primary);
   const s = new Set(secondary.filter((r) => !p.has(r)));
   const height = compact ? 180 : 260;
+  const fill: Fill = (r) => (p.has(r) ? colors.volt : s.has(r) ? colors['volt-muted'] : INACTIVE);
   const primaryText = regionList(primary);
   const secondaryText = regionList([...s]);
   return (
@@ -68,8 +66,8 @@ export function MuscleMap({ primary, secondary, compact = false }: { primary: Mu
       accessibilityLabel={`Muscle map. Primary: ${primaryText || 'none'}.${secondaryText ? ` Secondary: ${secondaryText}.` : ''}`}
     >
       <View className="flex-row">
-        <Figure art={FRONT} label="Front" height={height} primary={p} secondary={s} />
-        <Figure art={BACK} label="Back" height={height} primary={p} secondary={s} />
+        <Figure art={FRONT} label="Front" height={height} fill={fill} />
+        <Figure art={BACK} label="Back" height={height} fill={fill} />
       </View>
       <View className="mt-3 gap-1.5">
         {primaryText !== '' && (
@@ -112,6 +110,20 @@ export function MuscleMapToggle({ primary, secondary, label = 'Muscles' }: { pri
         <Chevron color={colors.volt} size={16} />
       </Pressable>
       {open && <View className="mt-2"><MuscleMap primary={primary} secondary={secondary} compact /></View>}
+    </View>
+  );
+}
+
+/** Front and back figures shaded by tier (0 = untrained, 1–4 = light to heavy). The caller provides the text list. */
+export function MuscleHeatmap({ tiers, label }: { tiers: Partial<Record<MuscleRegion, number>>; label: string }) {
+  const fill: Fill = (r) => {
+    const t = tiers[r] ?? 0;
+    return t > 0 ? HEAT_COLORS[t - 1] : INACTIVE;
+  };
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={label} className="flex-row">
+      <Figure art={FRONT} label="Front" height={240} fill={fill} />
+      <Figure art={BACK} label="Back" height={240} fill={fill} />
     </View>
   );
 }

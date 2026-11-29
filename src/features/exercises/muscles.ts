@@ -92,3 +92,31 @@ export function regionList(regions: MuscleRegion[]): string {
   const names = regions.map((r) => REGION_LABELS[r]);
   return names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
+
+/**
+ * Weighted weekly sets per region: a set counts fully for the exercise's primary regions and half for
+ * its secondary ones (a common convention for indirect work).
+ */
+export function regionVolume(rows: (RegionSource & { sets: number })[]): Map<MuscleRegion, number> {
+  const out = new Map<MuscleRegion, number>();
+  for (const row of rows) {
+    const r = exerciseRegions(row);
+    for (const m of r.primary) out.set(m, (out.get(m) ?? 0) + row.sets);
+    for (const m of r.secondary) out.set(m, (out.get(m) ?? 0) + row.sets * 0.5);
+  }
+  return out;
+}
+
+/** Heatmap shade 0–4 for weighted weekly sets: none, under 3, 3–6, 6–10, 10 or more. */
+export const HEAT_BANDS = [
+  { tier: 1, label: 'Under 3 sets', min: 0.01 },
+  { tier: 2, label: '3–6 sets', min: 3 },
+  { tier: 3, label: '6–10 sets', min: 6 },
+  { tier: 4, label: '10+ sets', min: 10 },
+] as const;
+
+export function heatTier(sets: number): 0 | 1 | 2 | 3 | 4 {
+  let tier: 0 | 1 | 2 | 3 | 4 = 0;
+  for (const b of HEAT_BANDS) if (sets >= b.min) tier = b.tier;
+  return tier;
+}
