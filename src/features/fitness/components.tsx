@@ -98,14 +98,14 @@ export function FitnessGoalsCard({ s, goal, unit, className }: { s: FitnessSumma
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={empty ? 'Set up your fitness goals' : 'My fitness goals'}
+      accessibilityLabel={empty ? 'Set up My Fitness Goals' : 'My Fitness Goals'}
       onPress={() => router.push(empty ? '/settings/body-profile' : '/fitness')}
       className={cn('active:opacity-80', className)}
     >
       <Card className="gap-3">
         <View className="flex-row items-center gap-2">
           <Target color={colors.volt} size={18} />
-          <AppText variant="heading" className="flex-1">My fitness goals</AppText>
+          <AppText variant="heading" className="flex-1">My Fitness Goals</AppText>
           <ChevronRight color={colors.faint} size={20} />
         </View>
         {empty ? (

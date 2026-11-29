@@ -14,7 +14,9 @@ export function useLatestWeight() {
   const body = useBodyMeasurements();
   const withWeight = (body.data ?? []).filter((m) => m.weight_kg !== null);
   const last = withWeight[withWeight.length - 1];
-  return { kg: last ? Number(last.weight_kg) : null, isPending: body.isPending };
+  const waists = (body.data ?? []).filter((m) => m.waist_cm !== null);
+  const lastWaist = waists[waists.length - 1];
+  return { kg: last ? Number(last.weight_kg) : null, waistCm: lastWaist ? Number(lastWaist.waist_cm) : null, isPending: body.isPending };
 }
 
 export type BodyProfileSave = {
@@ -51,5 +53,5 @@ export function useFitness() {
   const profile = useProfile();
   const latest = useLatestWeight();
   const p = profile.data;
-  return { profile: p, summary: p ? fitnessSummary(p, latest.kg) : null, isPending: profile.isPending || latest.isPending, error: profile.error };
+  return { profile: p, summary: p ? fitnessSummary(p, latest.kg, new Date(), latest.waistCm) : null, isPending: profile.isPending || latest.isPending, error: profile.error };
 }
