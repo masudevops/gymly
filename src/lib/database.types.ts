@@ -53,14 +53,14 @@ export type Database = {
                   ]
                 },"profiles": {
                   Row: {
-                    "activity_level": Database["public"]['Enums']["activity_level"] | null,"avatar_path": string | null,"birth_year": number | null,"calorie_adjusted_on": string | null,"calorie_adjustment": number,"created_at": string,"display_name": string | null,"equipment_access": Database["public"]['Enums']["equipment_access"] | null,"experience": Database["public"]['Enums']["experience_level"] | null,"goal": Database["public"]['Enums']["training_goal"] | null,"goal_set_on": string | null,"goal_start_weight_kg": number | null,"height_cm": number | null,"id": string,"onboarded_at": string | null,"progression_hints": boolean,"rest_seconds": number,"session_minutes": number | null,"sex": Database["public"]['Enums']["sex"] | null,"target_declined_on": string | null,"target_weight_kg": number | null,"training_days": number | null,"unit": Database["public"]['Enums']["unit_system"],"updated_at": string
+                    "activity_level": Database["public"]['Enums']["activity_level"] | null,"avatar_path": string | null,"birth_year": number | null,"calorie_adjusted_on": string | null,"calorie_adjustment": number,"created_at": string,"display_name": string | null,"equipment_access": Database["public"]['Enums']["equipment_access"] | null,"experience": Database["public"]['Enums']["experience_level"] | null,"goal": Database["public"]['Enums']["training_goal"] | null,"goal_set_on": string | null,"goal_start_weight_kg": number | null,"height_cm": number | null,"id": string,"last_reminded_on": string | null,"onboarded_at": string | null,"progression_hints": boolean,"reminder_days": (number)[],"reminder_time": string,"reminders_enabled": boolean,"rest_seconds": number,"session_minutes": number | null,"sex": Database["public"]['Enums']["sex"] | null,"target_declined_on": string | null,"target_weight_kg": number | null,"time_zone": string | null,"training_days": number | null,"unit": Database["public"]['Enums']["unit_system"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "activity_level"?: Database["public"]['Enums']["activity_level"] | null,"avatar_path"?: string | null,"birth_year"?: number | null,"calorie_adjusted_on"?: string | null,"calorie_adjustment"?: number,"created_at"?: string,"display_name"?: string | null,"equipment_access"?: Database["public"]['Enums']["equipment_access"] | null,"experience"?: Database["public"]['Enums']["experience_level"] | null,"goal"?: Database["public"]['Enums']["training_goal"] | null,"goal_set_on"?: string | null,"goal_start_weight_kg"?: number | null,"height_cm"?: number | null,"id": string,"onboarded_at"?: string | null,"progression_hints"?: boolean,"rest_seconds"?: number,"session_minutes"?: number | null,"sex"?: Database["public"]['Enums']["sex"] | null,"target_declined_on"?: string | null,"target_weight_kg"?: number | null,"training_days"?: number | null,"unit"?: Database["public"]['Enums']["unit_system"],"updated_at"?: string
+                    "activity_level"?: Database["public"]['Enums']["activity_level"] | null,"avatar_path"?: string | null,"birth_year"?: number | null,"calorie_adjusted_on"?: string | null,"calorie_adjustment"?: number,"created_at"?: string,"display_name"?: string | null,"equipment_access"?: Database["public"]['Enums']["equipment_access"] | null,"experience"?: Database["public"]['Enums']["experience_level"] | null,"goal"?: Database["public"]['Enums']["training_goal"] | null,"goal_set_on"?: string | null,"goal_start_weight_kg"?: number | null,"height_cm"?: number | null,"id": string,"last_reminded_on"?: string | null,"onboarded_at"?: string | null,"progression_hints"?: boolean,"reminder_days"?: (number)[],"reminder_time"?: string,"reminders_enabled"?: boolean,"rest_seconds"?: number,"session_minutes"?: number | null,"sex"?: Database["public"]['Enums']["sex"] | null,"target_declined_on"?: string | null,"target_weight_kg"?: number | null,"time_zone"?: string | null,"training_days"?: number | null,"unit"?: Database["public"]['Enums']["unit_system"],"updated_at"?: string
                   }
                   Update: {
-                    "activity_level"?: Database["public"]['Enums']["activity_level"] | null,"avatar_path"?: string | null,"birth_year"?: number | null,"calorie_adjusted_on"?: string | null,"calorie_adjustment"?: number,"created_at"?: string,"display_name"?: string | null,"equipment_access"?: Database["public"]['Enums']["equipment_access"] | null,"experience"?: Database["public"]['Enums']["experience_level"] | null,"goal"?: Database["public"]['Enums']["training_goal"] | null,"goal_set_on"?: string | null,"goal_start_weight_kg"?: number | null,"height_cm"?: number | null,"id"?: string,"onboarded_at"?: string | null,"progression_hints"?: boolean,"rest_seconds"?: number,"session_minutes"?: number | null,"sex"?: Database["public"]['Enums']["sex"] | null,"target_declined_on"?: string | null,"target_weight_kg"?: number | null,"training_days"?: number | null,"unit"?: Database["public"]['Enums']["unit_system"],"updated_at"?: string
+                    "activity_level"?: Database["public"]['Enums']["activity_level"] | null,"avatar_path"?: string | null,"birth_year"?: number | null,"calorie_adjusted_on"?: string | null,"calorie_adjustment"?: number,"created_at"?: string,"display_name"?: string | null,"equipment_access"?: Database["public"]['Enums']["equipment_access"] | null,"experience"?: Database["public"]['Enums']["experience_level"] | null,"goal"?: Database["public"]['Enums']["training_goal"] | null,"goal_set_on"?: string | null,"goal_start_weight_kg"?: number | null,"height_cm"?: number | null,"id"?: string,"last_reminded_on"?: string | null,"onboarded_at"?: string | null,"progression_hints"?: boolean,"reminder_days"?: (number)[],"reminder_time"?: string,"reminders_enabled"?: boolean,"rest_seconds"?: number,"session_minutes"?: number | null,"sex"?: Database["public"]['Enums']["sex"] | null,"target_declined_on"?: string | null,"target_weight_kg"?: number | null,"time_zone"?: string | null,"training_days"?: number | null,"unit"?: Database["public"]['Enums']["unit_system"],"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -150,6 +150,20 @@ isOneToOne: false
       referencedRelation: "programs"
       referencedColumns: ["id"]
     }
+                  ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"id": string,"p256dh": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"id"?: string,"p256dh": string,"user_id"?: string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"id"?: string,"p256dh"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"template_exercises": {
                   Row: {
@@ -283,8 +297,16 @@ isOneToOne: false
 "delete_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"due_reminders":
+{ Args: { "p_now"?: string }; Returns: {
+              "auth": string,"endpoint": string,"p256dh": string,"user_id": string
+            }[]
+                           },
 "e1rm":
 { Args: { "reps": number,"weight": number }; Returns: number
+                           },
+"ensure_reminder_cron":
+{ Args: { "p_base_url": string }; Returns: undefined
                            },
 "exercise_history":
 { Args: { "p_exercise_id": string }; Returns: {
@@ -295,6 +317,9 @@ isOneToOne: false
 { Args: { "exercise_ids": (string)[] }; Returns: {
               "duration_seconds": number,"exercise_id": string,"is_warmup": boolean,"reps": number,"set_position": number,"weight_kg": number,"workout_started_at": string
             }[]
+                           },
+"mark_reminded":
+{ Args: { "p_now"?: string,"p_user_ids": (string)[] }; Returns: undefined
                            },
 "personal_records":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -310,6 +335,9 @@ isOneToOne: false
 { Args: { "exercise_ids": (string)[],"sessions"?: number }; Returns: {
               "duration_seconds": number,"exercise_id": string,"is_warmup": boolean,"reps": number,"session_index": number,"set_position": number,"weight_kg": number,"workout_started_at": string
             }[]
+                           },
+"reminders_cron_secret":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "save_program":
 { Args: { "payload": Json }; Returns: string

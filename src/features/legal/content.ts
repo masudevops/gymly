@@ -5,7 +5,7 @@ import { SUPPORT_EMAIL } from '@/lib/site';
 export type LegalSection = { heading: string; paragraphs?: string[]; bullets?: string[] };
 export type LegalDocument = { title: string; effective: string; intro: string; sections: LegalSection[] };
 
-const EFFECTIVE = 'November 28, 2026';
+const EFFECTIVE = 'November 29, 2026';
 
 export const privacyPolicy: LegalDocument = {
   title: 'Privacy Policy',
@@ -20,6 +20,7 @@ export const privacyPolicy: LegalDocument = {
         'Profile details: an optional display name and profile photo, and your onboarding answers (training goal, experience level, training days per week and preferred units).',
         'Optional body details: your age (stored as a birth year), sex, height, activity level, target weight and body measurements such as weight and waist. You choose whether to provide these, and can change or remove them at any time.',
         'Training data: the workouts, exercises, sets, weights, reps, rest times, templates, programs, personal records and body-weight entries you log.',
+        'Reminder settings, if you turn on workout reminders: the days and time you choose, your time zone, and a push subscription for each device (a browser-generated address and keys used only to deliver notifications).',
       ],
     },
     {
@@ -47,7 +48,7 @@ export const privacyPolicy: LegalDocument = {
     {
       heading: 'Service providers',
       paragraphs: [
-        'We rely on a small number of providers who process data only to run Gymly: Supabase (database, authentication, file storage for profile photos and account emails) and Vercel (website hosting). They are bound by their own security and privacy commitments. Your data may be processed in countries other than your own.',
+        'We rely on a small number of providers who process data only to run Gymly: Supabase (database, authentication, file storage for profile photos and account emails) and Vercel (website hosting). If you turn on workout reminders, your browser’s push service (for example Google, Apple, Mozilla or Microsoft) delivers the notification; the message is encrypted and contains only a short reminder. They are bound by their own security and privacy commitments. Your data may be processed in countries other than your own.',
       ],
     },
     {

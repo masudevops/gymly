@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import {
+  BellRing,
   CalendarDays,
   ChartNoAxesColumnIncreasing,
   ChevronRight,
@@ -35,6 +36,7 @@ import { FitnessGoalsCard } from '@/features/fitness/components';
 import { fetchAllWorkouts, useProfile, useProfileSummary, useUpdateProfile } from '@/features/profile/api';
 import { Avatar } from '@/features/profile/avatar';
 import { downloadFile, workoutsToCsv } from '@/features/profile/export';
+import { scheduleLabel } from '@/features/reminders/model';
 import { useShareGymly } from '@/features/share/share-gymly';
 import { usePendingSaveSync } from '@/features/workout/api';
 import { cn } from '@/lib/cn';
@@ -118,6 +120,13 @@ export default function ProfileScreen() {
             onIncrement={() => update.mutate({ rest_seconds: Math.min(600, rest + 15) })}
           />
         </Row>
+        <Divider />
+        <Row
+          icon={BellRing}
+          title="Workout reminders"
+          subtitle={p.reminders_enabled ? scheduleLabel(p.reminder_days, p.reminder_time) : 'Off'}
+          onPress={() => router.push('/settings/reminders')}
+        />
         <Divider />
         <Row icon={Target} title="Weekly goal" subtitle="Workouts per week">
           <Stepper
