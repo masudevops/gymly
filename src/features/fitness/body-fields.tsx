@@ -1,4 +1,4 @@
-// Shared body-profile inputs for onboarding and the Body profile screen.
+// Shared body-profile inputs for onboarding and Edit My Fitness Goals.
 import { View } from 'react-native';
 
 import { ChoiceCard, Field, Segmented } from '@/components/form';

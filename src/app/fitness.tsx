@@ -9,7 +9,9 @@ import { useFitness } from '@/features/fitness/api';
 import { BmiScale, MacroBar, StatTile, WeightGoalBar } from '@/features/fitness/components';
 import { AdjustmentNote, CheckInSection, InsightsSection, SampleDay } from '@/features/fitness/insights';
 import { goalTitle } from '@/features/fitness/model';
+import { ShowRecommendationLink, TargetRecommendationCard, UpdatedSuggestion } from '@/features/fitness/target-card';
 import { BMI_BANDS } from '@/lib/body';
+import { suggestsUpdate } from '@/lib/target';
 import { formatWeight } from '@/lib/format';
 import { colors } from '@/theme/tokens';
 
@@ -27,24 +29,26 @@ function Section({ icon, title, children }: { icon: ReactNode; title: string; ch
 
 const Fine = ({ children }: { children: ReactNode }) => <AppText variant="caption" className="leading-5 text-muted">{children}</AppText>;
 
-/** My fitness goals: weight vs target, BMI, energy and nutrition targets, activity. All estimates. */
+/** My Fitness Goals: weight vs target, BMI, energy and nutrition targets, activity. All estimates. */
 export default function FitnessScreen() {
   const { profile: p, summary: s, isPending, error } = useFitness();
   // Captured once per visit; render must stay pure for the React Compiler.
   const [now] = useState(() => Date.now());
-  if (isPending) return <Screen><Header title="My fitness goals" /><Loading /></Screen>;
-  if (error || !p || !s) return <Screen><Header title="My fitness goals" /><ErrorNote message="Couldn’t load your profile." /></Screen>;
+  if (isPending) return <Screen><Header title="My Fitness Goals" /><Loading /></Screen>;
+  if (error || !p || !s) return <Screen><Header title="My Fitness Goals" /><ErrorNote message="Couldn’t load your profile." /></Screen>;
   const unit = p.unit;
   const kg = (v: number | null) => (v === null ? '—' : `${formatWeight(v, unit)} ${unit}`);
   const change = s.changeKg;
   const edit = () => router.push('/settings/body-profile');
+  const rec = s.recommendation;
+  const showCard = s.targetKg === null && !p.target_declined_on;
 
   return (
     <Screen>
       <Header
-        title="My fitness goals"
+        title="My Fitness Goals"
         right={
-          <IconButton label="Edit body profile and goals" onPress={edit}>
+          <IconButton label="Edit My Fitness Goals" onPress={edit}>
             <Pencil color={colors.fg} size={19} />
           </IconButton>
         }
@@ -52,13 +56,15 @@ export default function FitnessScreen() {
       <AppText variant="caption" className="font-semibold uppercase tracking-wider text-volt">{goalTitle(p.goal)}</AppText>
       <AppText variant="label" className="mt-1">Estimates to guide you, not medical advice. Strength, consistency and measurements matter as much as the scale.</AppText>
 
-      {s.missing.length > 0 && (
+      {s.missing.length > 0 && !(showCard && rec.kind === 'unavailable' && rec.missing.some((m) => m !== 'goal')) && (
         <Card className="mt-4 gap-3 border-volt/40">
           <AppText variant="heading">Complete your profile</AppText>
           <AppText variant="label">Add your {s.missing.join(', ')} to see calorie and nutrition estimates.</AppText>
           <Button title="Add details" variant="secondary" onPress={edit} />
         </Card>
       )}
+
+      {showCard && <TargetRecommendationCard rec={rec} s={s} unit={unit} />}
 
       <Section icon={<Scale color={colors.iris} size={18} />} title="Weight">
         <View className="flex-row flex-wrap gap-2">
@@ -85,8 +91,14 @@ export default function FitnessScreen() {
           </View>
         )}
         {s.timeline?.direction === 'at_target' && <AppText variant="label" className="text-success">You’re at your target. Consider maintenance or a new goal.</AppText>}
-        {s.targetKg === null && (
-          <Fine>{s.weightFocused ? 'Set a target weight (or use the suggested milestone) to track progress toward it.' : 'No target weight needed: track strength and measurements in Progress.'}</Fine>
+        {s.targetKg !== null && (rec.kind === 'target' || rec.kind === 'maintain') && suggestsUpdate(s.targetKg, rec) && (
+          <UpdatedSuggestion rec={rec} currentKg={s.currentKg} unit={unit} />
+        )}
+        {s.targetKg === null && p.target_declined_on && (
+          <>
+            <Fine>No weight target: track strength, consistency and measurements in Progress.</Fine>
+            <ShowRecommendationLink />
+          </>
         )}
         <Button title="Log weight" variant="ghost" onPress={() => router.push('/body-weight')} className="self-start" />
       </Section>

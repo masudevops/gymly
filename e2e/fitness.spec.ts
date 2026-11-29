@@ -13,7 +13,7 @@ async function fillBody(page: Page, b: { age: string; weight: string; height: st
   await tap(page, b.activity);
 }
 
-test('onboarding body step feeds the fitness dashboard; a milestone sets the target', async ({ page }) => {
+test('onboarding body step feeds My Fitness Goals; accepting the recommended target sets it', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/sign-up');
   await input(page, 'you@example.com').fill(uniqueEmail('fitness'));
@@ -32,23 +32,31 @@ test('onboarding body step feeds the fitness dashboard; a milestone sets the tar
   await expect(visibleText(page, 'Start empty workout')).toBeVisible({ timeout: 20_000 });
 
   await tap(page, 'Profile');
-  const card = page.getByRole('button', { name: 'My fitness goals' }).filter({ visible: true });
+  const card = page.getByRole('button', { name: 'My Fitness Goals', exact: true }).filter({ visible: true });
   await expect(card).toContainText('Lose weight');
   await expect(card).toContainText('80 kg');
   await expect(card).toContainText('2,260'); // 20% deficit capped at 500 kcal from 2,760
   await card.click();
 
-  await expect(visibleText(page, '24.7')).toBeVisible();
+  await expect(visibleText(page, '24.7').first()).toBeVisible(); // BMI card and the recommendation card
   await expect(visibleText(page, 'Healthy range')).toBeVisible();
   await expect(visibleText(page, '2,760')).toBeVisible();
   await expect(visibleText(page, '160 g', false).first()).toBeVisible(); // 2.0 g/kg protein in a deficit
 
-  await page.getByRole('button', { name: 'Edit body profile and goals' }).filter({ visible: true }).click();
-  await tap(page, 'Use 76 kg'); // 5% milestone
-  await tap(page, 'Save');
-  await expect(page).toHaveURL(/\/fitness$/);
+  // Recommendation card: 5% first milestone (80 → 76 kg), projected BMI, reasons and three actions.
+  await expect(visibleText(page, 'Recommended for you')).toBeVisible();
+  await expect(visibleText(page, 'Lose about 5% as a first milestone')).toBeVisible();
+  await expect(visibleText(page, '23.5')).toBeVisible(); // projected BMI at 76 kg
+  await expect(visibleText(page, 'Continue without a weight target')).toBeVisible();
+  await tap(page, 'Accept recommended goal');
+  await expect(visibleText(page, 'Recommended for you')).toHaveCount(0);
   await expect(visibleText(page, '76 kg').first()).toBeVisible();
   await expect(visibleText(page, 'Projection')).toBeVisible();
+
+  // Customize goes to the editor, which offers the same recommendation as a one-tap fill.
+  await page.getByRole('button', { name: 'Edit My Fitness Goals' }).filter({ visible: true }).click();
+  await expect(visibleText(page, 'Edit My Fitness Goals').first()).toBeVisible();
+  await expect(visibleText(page, 'Use recommended 76 kg')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -65,6 +73,30 @@ test('minors get BMI without adult categories or calorie targets; invalid input 
   await expect(visibleText(page, 'Adult categories don’t apply under 18')).toBeVisible();
   await expect(visibleText(page, /Calorie targets are for adults/, false)).toBeVisible();
   await expect(field(page, 'Maintenance')).toHaveCount(0);
+  await expect(visibleText(page, 'Weight targets are for adults')).toBeVisible();
+  await expect(visibleText(page, 'Accept recommended goal')).toHaveCount(0);
+});
+
+test('performance goals skip the weight target, and the recommendation can be brought back', async ({ page }) => {
+  const email = await signUp(page, 'perf');
+  sql(`update public.profiles set goal = 'strength', birth_year = extract(year from now())::int - 35, sex = 'female', height_cm = 168, activity_level = 'light' where id = (select id from auth.users where email = '${email}');
+       insert into public.body_measurements (user_id, measured_on, weight_kg) values ((select id from auth.users where email = '${email}'), current_date, 65);`);
+  await page.goto('/fitness');
+  await expect(visibleText(page, 'Focus on performance, not the scale')).toBeVisible();
+  await tap(page, 'Continue without a weight target');
+  await expect(visibleText(page, 'Recommended for you')).toHaveCount(0);
+  await tap(page, 'Get a recommended target');
+  await expect(visibleText(page, 'Focus on performance, not the scale')).toBeVisible();
+
+  // Switching to fat loss in the editor recommends a milestone; customizing saves the user's own number.
+  await tap(page, 'Customize my target');
+  await tap(page, 'Lose weight');
+  await expect(visibleText(page, /^Use recommended /, false)).toBeVisible();
+  await input(page, 'e.g. your first milestone').fill('62');
+  await tap(page, 'Save');
+  await expect(page).toHaveURL(/\/fitness$/);
+  await expect(visibleText(page, '62 kg').first()).toBeVisible();
+  expect(sql(`select target_weight_kg::text || '|' || coalesce(target_declined_on::text, 'null') from public.profiles p join auth.users u on u.id = p.id where u.email = '${email}'`)).toBe('62.00|null');
 });
 
 test('log, edit and delete measurements with an optional waist; Progress shows the body summary', async ({ page }) => {

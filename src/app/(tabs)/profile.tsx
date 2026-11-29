@@ -179,7 +179,7 @@ export default function ProfileScreen() {
   );
 }
 
-/** My fitness goals card plus the rows that edit them. */
+/** My Fitness Goals card plus the rows that edit them. */
 function FitnessSection({ unit }: { unit: 'kg' | 'lb' }) {
   const { profile, summary } = useFitness();
   if (!profile || !summary) return null;
@@ -188,7 +188,7 @@ function FitnessSection({ unit }: { unit: 'kg' | 'lb' }) {
       <SectionTitle>Fitness</SectionTitle>
       <FitnessGoalsCard s={summary} goal={profile.goal} unit={unit} />
       <Card className="mt-3 py-1">
-        <Row icon={PersonStanding} title="Body profile & goals" subtitle="Goal, target weight, age, height, activity" onPress={() => router.push('/settings/body-profile')} />
+        <Row icon={PersonStanding} title="Edit My Fitness Goals" subtitle="Goal, target weight, age, height, activity" onPress={() => router.push('/settings/body-profile')} />
         <Divider />
         <Row
           icon={HeartPulse}

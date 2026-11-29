@@ -18,6 +18,7 @@ import {
   type FitnessGoal,
   type Sex,
 } from '@/lib/body';
+import { recommendTarget } from '@/lib/target';
 
 export const GOAL_OPTIONS: { value: FitnessGoal; title: string; body: string }[] = [
   { value: 'recomposition', title: 'Body recomposition', body: 'Lose fat while building or keeping muscle.' },
@@ -45,7 +46,7 @@ export type ProfileFitness = {
 
 const num = (v: number | string | null | undefined) => (v === null || v === undefined || v === '' ? null : Number(v));
 
-export function fitnessSummary(p: ProfileFitness, latestKg: number | null, now = new Date()) {
+export function fitnessSummary(p: ProfileFitness, latestKg: number | null, now = new Date(), waistCm: number | null = null) {
   const age = ageFrom(p.birth_year, now);
   const heightCm = num(p.height_cm);
   const targetKg = num(p.target_weight_kg);
@@ -84,6 +85,7 @@ export function fitnessSummary(p: ProfileFitness, latestKg: number | null, now =
     milestone: suggestedMilestone(latestKg, p.goal),
     timeline: goalTimeline(latestKg, targetKg),
     weightFocused: !!p.goal && WEIGHT_GOALS.includes(p.goal),
+    recommendation: recommendTarget({ goal: p.goal, age, heightCm, weightKg: latestKg, experience: p.experience, waistCm }),
     missing,
   };
 }

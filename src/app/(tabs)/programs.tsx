@@ -73,7 +73,7 @@ export default function ProgramsScreen() {
   const days = pickedDays ?? defaultDayCount(profile?.training_days, counts);
   const level = pickedLevel ?? profile?.experience ?? 'beginner';
   const matching = catalog.filter((p) => p.days_per_week === days && p.id !== active?.program_id);
-  // Goal, equipment and session length from the body profile tailor the badge; each is optional.
+  // Goal, equipment and session length from My Fitness Goals tailor the badge; each is optional.
   const prefs: Prefs = { goal: profile?.goal, equipment: profile?.equipment_access, sessionMinutes: profile?.session_minutes };
   const scored = matching.map((p) => ({
     ...p,
@@ -137,7 +137,7 @@ export default function ProgramsScreen() {
               {recommended && days !== null && (
                 <AppText variant="caption" className="mt-4">
                   Recommended for you because it fits {recommendationReasons(recommended, level, days, prefs).join(', ')}.
-                  {!profile?.equipment_access || !profile?.session_minutes ? ' Add your equipment and session length in Profile → Body profile & goals to tailor it.' : ''}
+                  {!profile?.equipment_access || !profile?.session_minutes ? ' Add your equipment and session length in Profile → Edit My Fitness Goals to tailor it.' : ''}
                 </AppText>
               )}
               <View className="mt-4 gap-3">
