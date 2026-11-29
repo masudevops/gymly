@@ -186,3 +186,31 @@ describe('applySuggestion', () => {
     expect(w.exercises[0].progression).toEqual({ repsMin: 8, repsMax: 10, equipment: 'barbell' });
   });
 });
+
+describe('swapExercise and addWarmups', () => {
+  const seed = (): M.ActiveWorkout => M.startWorkout(new Date(), { id: null, name: 'Day', exercises: [{ exercise: { ...bench, equipment: 'barbell' }, targetSets: 3, targetRepsMin: 8, restSeconds: 90 }] });
+  const db = { id: 'ex-db', name: 'Dumbbell Bench Press', kind: 'weight_reps' as const, equipment: 'dumbbell' };
+
+  it('swaps an untouched exercise in place, keeping reps and clearing weights', () => {
+    let w = seed();
+    w = M.updateSet(w, w.exercises[0].key, w.exercises[0].sets[0].key, { weightKg: 100 });
+    w = M.swapExercise(w, w.exercises[0].key, db);
+    expect(w.exercises).toHaveLength(1);
+    expect(w.exercises[0]).toMatchObject({ exerciseId: 'ex-db', equipment: 'dumbbell', restSeconds: 90 });
+    expect(w.exercises[0].sets.map((s) => [s.weightKg, s.reps])).toEqual([[null, 8], [null, 8], [null, 8]]);
+  });
+
+  it('keeps completed sets with the original and moves the rest to the replacement', () => {
+    let w = seed();
+    w = M.updateSet(w, w.exercises[0].key, w.exercises[0].sets[0].key, { weightKg: 100, done: true });
+    w = M.swapExercise(w, w.exercises[0].key, db);
+    expect(w.exercises.map((e) => [e.name, e.sets.length])).toEqual([['Barbell Bench Press', 1], ['Dumbbell Bench Press', 2]]);
+    expect(w.exercises[0].sets[0].done).toBe(true);
+  });
+
+  it('inserts warm-ups before working sets', () => {
+    let w = seed();
+    w = M.addWarmups(w, w.exercises[0].key, [{ weightKg: 20, reps: 10 }, { weightKg: 50, reps: 8 }]);
+    expect(w.exercises[0].sets.map((s) => [s.isWarmup, s.weightKg])).toEqual([[true, 20], [true, 50], [false, null], [false, null], [false, null]]);
+  });
+});

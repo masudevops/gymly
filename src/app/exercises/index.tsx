@@ -59,14 +59,14 @@ export default function ExercisesScreen() {
   const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
   const pickOne = (e: Exercise) => {
-    onPick?.([{ id: e.id, name: e.name, kind: e.kind }]);
+    onPick?.([{ id: e.id, name: e.name, kind: e.kind, equipment: e.equipment }]);
     clearPicker();
     router.back();
   };
 
   const confirmPick = () => {
     const byId = new Map((data ?? []).map((e) => [e.id, e]));
-    onPick?.(selected.map((id) => byId.get(id)!).map((e) => ({ id: e.id, name: e.name, kind: e.kind })));
+    onPick?.(selected.map((id) => byId.get(id)!).map((e) => ({ id: e.id, name: e.name, kind: e.kind, equipment: e.equipment })));
     clearPicker();
     router.back();
   };

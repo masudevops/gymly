@@ -68,6 +68,7 @@ function RootStack() {
         <Stack.Screen name="workout" options={{ title: 'Workout · Gymly', presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="exercises/index" />
         <Stack.Screen name="exercises/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="exercises/swap" options={{ presentation: 'modal', title: 'Swap exercise · Gymly' }} />
         <Stack.Screen name="templates/[id]" />
         <Stack.Screen name="history/[id]/index" />
         <Stack.Screen name="history/[id]/edit" />

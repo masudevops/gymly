@@ -23,6 +23,9 @@ export type WorkoutExercise = {
   restSeconds: number | null; // per-exercise override from a template
   /** Rep range and equipment from a program day; drives progression hints. Absent outside program sessions. */
   progression?: Progression | null;
+  /** Equipment (for plate math and swap filtering) and named program alternatives, when known. */
+  equipment?: string | null;
+  alternatives?: string[];
   sets: SetEntry[];
 };
 
@@ -39,13 +42,13 @@ export type ActiveWorkout = {
   exercises: WorkoutExercise[];
 };
 
-export type ExerciseRef = { id: string; name: string; kind: ExerciseKind };
+export type ExerciseRef = { id: string; name: string; kind: ExerciseKind; equipment?: string };
 
 export type TemplateSeed = {
   id: string | null; // null for program sessions (not a saved template)
   name: string;
   program?: ProgramContext;
-  exercises: { exercise: ExerciseRef; targetSets: number; targetRepsMin: number | null; restSeconds: number | null; progression?: Progression | null }[];
+  exercises: { exercise: ExerciseRef; targetSets: number; targetRepsMin: number | null; restSeconds: number | null; progression?: Progression | null; alternatives?: string[] }[];
 };
 
 export const newKey = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -93,6 +96,8 @@ export function startWorkout(now = new Date(), template?: TemplateSeed): ActiveW
       notes: '',
       restSeconds: t.restSeconds,
       progression: t.progression ?? null,
+      equipment: t.exercise.equipment ?? null,
+      alternatives: t.alternatives ?? [],
       // Targets pre-fill reps (or seconds for timed exercises); weights come from "last time" hints.
       sets: Array.from({ length: Math.max(1, t.targetSets) }, () =>
         t.exercise.kind === 'duration' ? { ...emptySet(), durationSeconds: t.targetRepsMin } : { ...emptySet(), reps: t.targetRepsMin },
@@ -109,6 +114,7 @@ export function addExercises(w: ActiveWorkout, refs: ExerciseRef[]): ActiveWorko
     kind: r.kind,
     notes: '',
     restSeconds: null,
+    equipment: r.equipment ?? null,
     sets: [emptySet()],
   }));
   return { ...w, exercises: [...w.exercises, ...added] };
@@ -139,6 +145,38 @@ export function addSet(w: ActiveWorkout, exKey: string): ActiveWorkout {
 
 export function updateSet(w: ActiveWorkout, exKey: string, setKey: string, patch: Partial<Omit<SetEntry, 'key'>>): ActiveWorkout {
   return mapExercise(w, exKey, (e) => ({ ...e, sets: e.sets.map((s) => (s.key === setKey ? { ...s, ...patch } : s)) }));
+}
+
+/**
+ * Replaces an exercise (machine taken, no equipment). Untouched exercise: swapped in place, keeping set
+ * count and reps but clearing weights. With sets already done: those stay with the original and the
+ * remaining sets move to the replacement, inserted right after it.
+ */
+export function swapExercise(w: ActiveWorkout, exKey: string, ref: ExerciseRef): ActiveWorkout {
+  const i = w.exercises.findIndex((e) => e.key === exKey);
+  if (i < 0) return w;
+  const e = w.exercises[i];
+  const fresh = (sets: SetEntry[]) => sets.map((s) => ({ ...s, key: newKey(), weightKg: null, done: false }));
+  const progression = e.progression && ref.equipment ? { ...e.progression, equipment: ref.equipment as Progression['equipment'] } : e.progression;
+  const replacement: WorkoutExercise = { ...e, key: newKey(), exerciseId: ref.id, name: ref.name, kind: ref.kind, equipment: ref.equipment ?? null, progression, alternatives: [] };
+  const done = e.sets.filter((s) => s.done);
+  const next = [...w.exercises];
+  if (done.length === 0) {
+    next[i] = { ...replacement, sets: fresh(e.sets) };
+  } else {
+    const remaining = e.sets.filter((s) => !s.done);
+    next[i] = { ...e, sets: done };
+    next.splice(i + 1, 0, { ...replacement, sets: remaining.length ? fresh(remaining) : [emptySet()] });
+  }
+  return { ...w, exercises: next };
+}
+
+/** Inserts warm-up sets before the working sets. */
+export function addWarmups(w: ActiveWorkout, exKey: string, warmups: { weightKg: number; reps: number }[]): ActiveWorkout {
+  return mapExercise(w, exKey, (e) => ({
+    ...e,
+    sets: [...warmups.map((x) => ({ ...emptySet(), weightKg: x.weightKg, reps: x.reps, isWarmup: true })), ...e.sets],
+  }));
 }
 
 /** Applies a progression hint: fills weight and reps into working sets that aren't ticked yet. */

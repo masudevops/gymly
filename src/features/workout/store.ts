@@ -23,6 +23,8 @@ type WorkoutState = {
   updateSet: (exKey: string, setKey: string, patch: Partial<Omit<M.SetEntry, 'key'>>) => void;
   removeSet: (exKey: string, setKey: string) => void;
   applySuggestion: (exKey: string, values: { weightKg: number | null; reps: number }) => void;
+  swapExercise: (exKey: string, ref: M.ExerciseRef) => void;
+  addWarmups: (exKey: string, warmups: { weightKg: number; reps: number }[]) => void;
   startRest: (seconds: number) => void;
   adjustRest: (deltaSeconds: number) => void;
   stopRest: () => void;
@@ -54,6 +56,8 @@ export const useWorkoutStore = create<WorkoutState>()(
         updateSet: (k, s, p) => edit((w) => M.updateSet(w, k, s, p)),
         removeSet: (k, s) => edit((w) => M.removeSet(w, k, s)),
         applySuggestion: (k, v) => edit((w) => M.applySuggestion(w, k, v)),
+        swapExercise: (k, ref) => edit((w) => M.swapExercise(w, k, ref)),
+        addWarmups: (k, ws) => edit((w) => M.addWarmups(w, k, ws)),
 
         startRest: (seconds) => set({ rest: seconds > 0 ? { endsAt: Date.now() + seconds * 1000, totalSeconds: seconds } : null }),
         adjustRest: (delta) => {

@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { Check, ChevronDown, ChevronUp, Info, Minus, Plus, Timer, Trash2, TrendingDown, TrendingUp, X } from 'lucide-react-native';
+import { ArrowLeftRight, Check, ChevronDown, ChevronUp, Disc3, Flame, Info, Minus, Plus, Timer, Trash2, TrendingDown, TrendingUp, X } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, TextInput, View } from 'react-native';
 
@@ -9,6 +9,8 @@ import { AppText } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { displayToKg, type Unit } from '@/lib/fitness';
 import { formatClock, formatWeight, parseNumber } from '@/lib/format';
+import { formatPlates, platesPerSide } from '@/lib/plates';
+import { warmupSets } from '@/lib/warmup';
 import { colors } from '@/theme/tokens';
 
 import type { LastSet } from './api';
@@ -212,6 +214,59 @@ function HintLine({ exercise, hint, unit }: { exercise: WorkoutExercise; hint: H
   );
 }
 
+function Pill({ icon, label, onPress, active }: { icon: React.ReactNode; label: string; onPress: () => void; active?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      className={cn('h-9 flex-row items-center gap-1.5 rounded-full border px-3', active ? 'border-volt bg-volt/10' : 'border-line bg-raised active:bg-line')}
+    >
+      {icon}
+      <AppText variant="caption" className="font-semibold text-fg">{label}</AppText>
+    </Pressable>
+  );
+}
+
+/**
+ * Quick tools under the exercise name: swap it, see plates per side (barbell lifts) and add a warm-up ramp
+ * (weighted exercises with a known working weight and no warm-ups yet).
+ */
+function ExerciseTools({ exercise, previous, unit }: { exercise: WorkoutExercise; previous: LastSet[] | undefined; unit: Unit }) {
+  const addWarmups = useWorkoutStore((s) => s.addWarmups);
+  const [showPlates, setShowPlates] = useState(false);
+  const barbell = exercise.equipment === 'barbell';
+  const weighted = exercise.kind === 'weight_reps';
+  // Working weight: the next unticked working set, else last time's heaviest working set.
+  const nextSet = exercise.sets.find((s) => !s.isWarmup && !s.done && s.weightKg);
+  const lastTop = Math.max(0, ...(previous ?? []).filter((p) => !p.is_warmup).map((p) => Number(p.weight_kg ?? 0)));
+  const workKg = nextSet?.weightKg ?? (lastTop > 0 ? lastTop : null);
+  const ramp = weighted && workKg && !exercise.sets.some((s) => s.isWarmup) ? warmupSets(workKg, unit, barbell) : [];
+  const total = workKg === null ? null : Number(formatWeight(workKg, unit));
+  const load = barbell && total !== null ? platesPerSide(total, unit) : null;
+
+  return (
+    <View className="mb-2 gap-2 px-1">
+      <View className="flex-row flex-wrap gap-2">
+        <Pill icon={<ArrowLeftRight color={colors.muted} size={14} />} label="Swap" onPress={() => router.push({ pathname: '/exercises/swap', params: { key: exercise.key } })} />
+        {barbell && <Pill icon={<Disc3 color={showPlates ? colors.volt : colors.muted} size={14} />} label="Plates" active={showPlates} onPress={() => setShowPlates(!showPlates)} />}
+        {ramp.length > 0 && <Pill icon={<Flame color={colors.muted} size={14} />} label="Warm-up" onPress={() => addWarmups(exercise.key, ramp)} />}
+      </View>
+      {showPlates && (
+        <AppText variant="caption" className="px-1 text-fg" accessibilityLiveRegion="polite">
+          {total === null
+            ? 'Enter a weight to see the plates.'
+            : load!.belowBar
+              ? `${formatWeight(workKg, unit)} ${unit} is lighter than a ${load!.bar} ${unit} bar.`
+              : load!.perSide.length === 0
+                ? `Just the ${load!.bar} ${unit} bar.`
+                : `${formatWeight(workKg, unit)} ${unit}: ${formatPlates(load!.perSide)} per side on a ${load!.bar} ${unit} bar${load!.remainder ? ` (${load!.remainder} ${unit} short with standard plates)` : ''}.`}
+        </AppText>
+      )}
+    </View>
+  );
+}
+
 export function ExerciseCard({
   exercise,
   index,
@@ -256,6 +311,7 @@ export function ExerciseCard({
       </View>
 
       {hint && <HintLine exercise={exercise} hint={hint} unit={unit} />}
+      <ExerciseTools exercise={exercise} previous={previous} unit={unit} />
 
       <View className="mb-1 flex-row items-center gap-2 px-2">
         <AppText variant="caption" className="w-9 text-center">SET</AppText>
