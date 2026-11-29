@@ -1,15 +1,16 @@
 import { router } from 'expo-router';
-import { ChevronRight, Flame, Scale, Trophy } from 'lucide-react-native';
+import { ChevronRight, Flame, Trophy } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { BarRow, LineChart } from '@/components/charts';
+import { BarRow } from '@/components/charts';
 import { EmptyState, ErrorNote, Loading } from '@/components/form';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { MUSCLE_LABELS, type MuscleGroup } from '@/features/exercises/api';
+import { BodyProgressCard } from '@/features/fitness/body-progress-card';
 import { DailyQuote } from '@/features/motivation/daily-quote';
 import { useProfile } from '@/features/profile/api';
-import { useBodyMeasurements, usePersonalRecords, useTrainingDays, useWeeklyMuscleSets } from '@/features/progress/api';
+import { usePersonalRecords, useTrainingDays, useWeeklyMuscleSets } from '@/features/progress/api';
 import { TabTitle } from '@/features/share/share-gymly';
 import { cn } from '@/lib/cn';
 import { calendarWeeks, fromDay, shortDate, toDay, weekDays, weeklyStreak } from '@/lib/dates';
@@ -81,7 +82,6 @@ export default function ProgressScreen() {
   const trainingDays = useTrainingDays(WEEKS);
   const muscleSets = useWeeklyMuscleSets(2);
   const records = usePersonalRecords();
-  const body = useBodyMeasurements();
   // Captured once per visit; render must stay pure for the React Compiler.
   const [now] = useState(() => Date.now());
 
@@ -105,11 +105,6 @@ export default function ProgressScreen() {
   }
   const muscleRows = [...muscles.entries()].sort((a, b) => b[1].now - a[1].now || b[1].last - a[1].last);
   const muscleMax = Math.max(1, ...muscleRows.map(([, v]) => Math.max(v.now, v.last)));
-
-  const weights = (body.data ?? []).filter((m) => m.weight_kg !== null);
-  const latest = weights[weights.length - 1];
-  const monthAgo = weights.find((m) => fromDay(m.measured_on).getTime() >= now - 30 * 86400000);
-  const change = latest && monthAgo && latest !== monthAgo ? Number(latest.weight_kg) - Number(monthAgo.weight_kg) : null;
 
   const hasAnyWorkout = trainingDays.data.length > 0 || records.data.length > 0;
 
@@ -174,39 +169,7 @@ export default function ProgressScreen() {
         </>
       )}
 
-      <Card className="mt-8 gap-4">
-        <View className="flex-row items-center justify-between">
-          <View className="flex-row items-center gap-2">
-            <Scale color={colors.iris} size={18} />
-            <AppText variant="heading">Body weight</AppText>
-          </View>
-          <Button title={latest ? 'Log' : 'Log weight'} variant="ghost" onPress={() => router.push('/body-weight')} className="min-h-[40px] px-3" />
-        </View>
-        {latest ? (
-          <>
-            <View className="flex-row items-baseline gap-3">
-              <AppText variant="stat">{formatWeight(Number(latest.weight_kg), unit)} {unit}</AppText>
-              {change !== null && (
-                <AppText variant="label" className={change <= 0 ? 'text-success' : 'text-warning'}>
-                  {change > 0 ? '+' : ''}
-                  {formatWeight(Math.abs(change), unit) === '0' ? '0' : `${change < 0 ? '−' : ''}${formatWeight(Math.abs(change), unit)}`} {unit} in 30 days
-                </AppText>
-              )}
-            </View>
-            {weights.length > 1 && (
-              <LineChart
-                height={120}
-                color={colors.iris}
-                accessibilityLabel="Body weight trend"
-                format={(v) => formatWeight(v, unit)}
-                data={weights.map((m) => ({ x: fromDay(m.measured_on).getTime(), y: Number(m.weight_kg) }))}
-              />
-            )}
-          </>
-        ) : (
-          <AppText variant="label">Track your weight to see the trend alongside your training.</AppText>
-        )}
-      </Card>
+      <BodyProgressCard now={now} />
     </Screen>
   );
 }

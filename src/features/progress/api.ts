@@ -87,14 +87,27 @@ export function useBodyMeasurements() {
   });
 }
 
-/** Logs body weight for a day; logging again on the same day replaces that day's entry. */
-export function useLogBodyWeight() {
+/**
+ * Writes a day's full measurement row (weight and waist). Callers pass both values as the form shows them,
+ * so an existing value is never wiped by accident; an entry with neither is deleted.
+ */
+export function useSaveMeasurement() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ day, weightKg }: { day: string; weightKg: number }) => {
-      const { error } = await supabase
-        .from('body_measurements')
-        .upsert({ measured_on: day, weight_kg: Math.round(weightKg * 100) / 100 }, { onConflict: 'user_id,measured_on' });
+    mutationFn: async ({ day, weightKg, waistCm }: { day: string; weightKg: number | null; waistCm: number | null }) => {
+      if (weightKg === null && waistCm === null) {
+        const { error } = await supabase.from('body_measurements').delete().eq('measured_on', day);
+        if (error) throw error;
+        return;
+      }
+      const { error } = await supabase.from('body_measurements').upsert(
+        {
+          measured_on: day,
+          weight_kg: weightKg === null ? null : Math.round(weightKg * 100) / 100,
+          waist_cm: waistCm === null ? null : Math.round(waistCm * 10) / 10,
+        },
+        { onConflict: 'user_id,measured_on' },
+      );
       if (error) throw error;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['stats', 'body'] }),

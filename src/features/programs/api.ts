@@ -25,7 +25,9 @@ export type ProgramSummary = {
 const SUMMARY_COLUMNS = 'id, owner_id, slug, name, summary, goal, level, days_per_week, weeks, equipment_note, featured, split, tagline';
 
 /** List rows carry just enough of each day to estimate session length. */
-export type ProgramListItem = ProgramSummary & { program_days: { program_day_exercises: { sets: number; rest_seconds: number | null }[] }[] };
+export type ProgramListItem = ProgramSummary & {
+  program_days: { program_day_exercises: { sets: number; rest_seconds: number | null; exercise: { equipment: Enums<'equipment'> } | null }[] }[];
+};
 
 export type ProgramDay = {
   id: string;
@@ -67,7 +69,7 @@ export function usePrograms() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('programs')
-        .select(`${SUMMARY_COLUMNS}, program_days(program_day_exercises(sets, rest_seconds))`)
+        .select(`${SUMMARY_COLUMNS}, program_days(program_day_exercises(sets, rest_seconds, exercise:exercises(equipment)))`)
         .eq('listed', true)
         .order('days_per_week')
         .order('name');

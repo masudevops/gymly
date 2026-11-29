@@ -1,4 +1,4 @@
-import { availableDayCounts, defaultDayCount, recommendedProgramId, type Level } from './recommend';
+import { availableDayCounts, defaultDayCount, durationFits, equipmentFits, recommendationReasons, recommendedProgramId, type Level } from './recommend';
 
 const p = (id: string, days: number, level: Level) => ({ id, days_per_week: days, level });
 
@@ -55,5 +55,38 @@ describe('recommendedProgramId', () => {
   it('treats an unknown experience as beginner, and returns null with no programs', () => {
     expect(recommendedProgramId(threeDay, null)).toBe('found');
     expect(recommendedProgramId([], 'beginner')).toBeNull();
+  });
+});
+
+describe('equipment and session length', () => {
+  const plans = [
+    { id: 'barbell', level: 'beginner' as Level, goal: 'strength', equipment: ['barbell', 'dumbbell'], maxMinutes: 60 },
+    { id: 'home', level: 'intermediate' as Level, goal: 'muscle', equipment: ['dumbbell', 'bodyweight'], maxMinutes: 45 },
+  ];
+
+  it('never recommends a plan needing equipment the user lacks, even over a level match', () => {
+    expect(recommendedProgramId(plans, 'beginner', { equipment: 'dumbbells' })).toBe('home');
+    expect(recommendedProgramId(plans, 'beginner', { equipment: 'full_gym' })).toBe('barbell');
+  });
+
+  it('prefers sessions that fit the preferred length on a tie', () => {
+    const tie = [{ ...plans[0], id: 'long', maxMinutes: 75 }, { ...plans[0], id: 'short', maxMinutes: 45 }];
+    expect(recommendedProgramId(tie, 'beginner', { sessionMinutes: 45 })).toBe('short');
+    expect(recommendedProgramId(tie, 'beginner', {})).toBe('long');
+  });
+
+  it('checks fits', () => {
+    expect(equipmentFits(['bodyweight', 'band'], 'bodyweight')).toBe(true);
+    expect(equipmentFits(['dumbbell'], 'bodyweight')).toBe(false);
+    expect(equipmentFits(['machine'], null)).toBe(true);
+    expect(durationFits(55, 45)).toBe(true);
+    expect(durationFits(60, 45)).toBe(false);
+  });
+
+  it('explains only the factors that match', () => {
+    expect(recommendationReasons(plans[1], 'intermediate', 3, { goal: 'recomposition', equipment: 'dumbbells', sessionMinutes: 45 })).toEqual([
+      '3 days a week', 'intermediate level', 'your recomposition goal', 'dumbbells at home', 'sessions under 55 min',
+    ]);
+    expect(recommendationReasons(plans[0], 'advanced', 3, { goal: 'endurance' })).toEqual(['3 days a week']);
   });
 });
