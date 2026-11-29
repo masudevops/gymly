@@ -49,7 +49,7 @@ test('the share icon on app tabs shares the homepage, not the tab the user is on
   await signUp(page, 'share-tab');
   // Load the tab directly so it's the only one mounted (inactive tabs stay in the DOM on web).
   await page.goto('/history');
-  await expect(visibleText(page, 'History')).toBeVisible();
+  await expect(visibleText(page, 'History').first()).toBeVisible(); // page title (the tab label also matches)
   await page.getByRole('button', { name: 'Share Gymly' }).click();
   await expect(page.getByRole('button', { name: 'Link copied' })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL('/', page.url()).toString());

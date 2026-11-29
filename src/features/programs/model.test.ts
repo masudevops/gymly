@@ -3,7 +3,6 @@ import {
   equipmentNeeded,
   estimateSessionMinutes,
   move,
-  muscleMapSets,
   sessionRangeLabel,
   toSavePayload,
   validateEditor,
@@ -60,14 +59,6 @@ describe('weeklySetsByMuscle', () => {
   it('ignores cardio and full-body tags', () => {
     const run = ex('Run', 'cardio');
     expect(weeklySetsByMuscle([{ exercises: [row(run, 1)] }])).toEqual([]);
-  });
-});
-
-describe('muscleMapSets', () => {
-  it('marks well-trained muscles primary and helpers or light work secondary', () => {
-    const m = muscleMapSets([{ exercises: [row(bench, 6), row(curl, 2)] }]);
-    expect(m.primary).toEqual(['chest']);
-    expect(m.secondary.sort()).toEqual(['biceps', 'shoulders', 'triceps']);
   });
 });
 

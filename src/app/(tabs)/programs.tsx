@@ -65,13 +65,14 @@ export default function ProgramsScreen() {
   const all = programs.data ?? [];
   const mine = all.filter((p) => p.owner_id);
   const featured = all.filter((p) => !p.owner_id && p.featured);
-  const catalog = all.filter((p) => !p.owner_id && !p.featured);
+  // Featured plans also show under their days-per-week so the picker finds them.
+  const catalog = all.filter((p) => !p.owner_id);
 
   const counts = availableDayCounts(catalog);
   const days = pickedDays ?? defaultDayCount(profile?.training_days, counts);
   const level = pickedLevel ?? profile?.experience ?? 'beginner';
   const matching = catalog.filter((p) => p.days_per_week === days && p.id !== active?.program_id);
-  const recommendedId = recommendedProgramId(matching, level);
+  const recommendedId = recommendedProgramId(matching, level, profile?.goal);
   // Recommended plan first, then the rest by closeness to the chosen level.
   const rank = { beginner: 0, intermediate: 1, advanced: 2 } as const;
   const ordered = [...matching].sort(

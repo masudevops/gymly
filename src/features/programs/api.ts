@@ -85,7 +85,7 @@ export function useProgram(id: string | undefined) {
       const { data, error } = await supabase
         .from('programs')
         .select(
-          `${SUMMARY_COLUMNS}, description, warmup, progression, recovery, source_program_id, program_days(id, position, name, focus, program_day_exercises(id, position, sets, reps_min, reps_max, rest_seconds, notes, exercise:exercises(id, name, kind, primary_muscle, secondary_muscles, equipment)))`,
+          `${SUMMARY_COLUMNS}, description, warmup, progression, recovery, source_program_id, program_days(id, position, name, focus, program_day_exercises(id, position, sets, reps_min, reps_max, rest_seconds, notes, exercise:exercises(id, name, kind, primary_muscle, secondary_muscles, primary_regions, secondary_regions, equipment)))`,
         )
         .eq('id', id!)
         .order('position', { referencedTable: 'program_days' })

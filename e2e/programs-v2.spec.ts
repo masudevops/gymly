@@ -10,7 +10,8 @@ test('featured programs, level filter and a preview with guidance', async ({ pag
   await tap(page, 'Programs');
 
   await expect(visibleText(page, 'Featured')).toBeVisible();
-  await expect(visibleText(page, 'Golden Era Split: Classic')).toBeVisible();
+  // Featured plans show in the carousel and again under their days per week.
+  await expect(visibleText(page, 'Golden Era Split: Classic').first()).toBeVisible();
   // Intermediate + 6 days recommends the moderate-volume PPL, not the advanced one.
   await expect(visibleText(page, 'PPL Hypertrophy')).toBeVisible();
   await page.getByRole('radio', { name: 'Advanced' }).filter({ visible: true }).click();
@@ -18,8 +19,12 @@ test('featured programs, level filter and a preview with guidance', async ({ pag
   const recommended = page.locator('div').filter({ hasText: 'Recommended for you' }).filter({ hasText: 'Push Pull Legs' }).filter({ hasNotText: 'PPL Hypertrophy' });
   await expect(recommended.filter({ visible: true }).first()).toBeVisible();
 
-  await button(page, 'Explore program').click();
-  await expect(visibleText(page, 'Golden Era Split: Classic')).toBeVisible();
+  // Explore from the Golden Era card (other featured plans sit beside it in the carousel).
+  const goldenCard = page.locator('div').filter({ has: page.getByText('Golden Era Split: Classic', { exact: true }) }).filter({ has: page.getByRole('button', { name: 'Explore program' }) });
+  await goldenCard.last().getByRole('button', { name: 'Explore program' }).click();
+  // The Programs tab can still be on screen mid-transition, so wait for the detail route first.
+  await expect(page).toHaveURL(/\/programs\/[0-9a-f-]{36}$/);
+  await expect(visibleText(page, 'Golden Era Split: Classic').first()).toBeVisible();
   await expect(visibleText(page, 'Muscles worked')).toBeVisible();
   await expect(visibleText(page, 'Progression')).toBeVisible();
   await expect(visibleText(page, /not affiliated with or endorsed by/, false)).toBeVisible();
