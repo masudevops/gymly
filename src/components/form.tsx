@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ChevronLeft, Minus, Plus } from 'lucide-react-native';
+import { Check, ChevronLeft, Minus, Plus } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
 
@@ -49,6 +49,26 @@ export function IconButton({ onPress, label, children, className }: { onPress: (
       className={cn('h-11 w-11 items-center justify-center rounded-full active:bg-raised', className)}
     >
       {children}
+    </Pressable>
+  );
+}
+
+/** Full-width selectable card with a radio mark (onboarding and settings choices). */
+export function ChoiceCard({ title, body, selected, onPress, compact = false }: { title: string; body?: string; selected: boolean; onPress: () => void; compact?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      aria-checked={selected}
+      onPress={onPress}
+      className={cn('flex-row items-center gap-4 rounded-2xl border', compact ? 'px-4 py-3' : 'p-4', selected ? 'border-volt bg-volt/10' : 'border-line bg-surface active:bg-raised')}
+    >
+      <View className="flex-1 gap-1">
+        <AppText variant="heading" className={compact ? 'text-base' : undefined}>{title}</AppText>
+        {body && <AppText variant="label">{body}</AppText>}
+      </View>
+      <View className={cn('h-6 w-6 items-center justify-center rounded-full border-2', selected ? 'border-volt bg-volt' : 'border-line')}>
+        {selected && <Check color={colors.ink} size={14} strokeWidth={3} />}
+      </View>
     </Pressable>
   );
 }

@@ -9,10 +9,12 @@ import {
   Download,
   FileText,
   Flame,
+  HeartPulse,
   Info,
   LogOut,
   Mail,
   Pencil,
+  PersonStanding,
   Ruler,
   Share2,
   ShieldCheck,
@@ -28,6 +30,8 @@ import { ActivityIndicator, Linking, Platform, Pressable, Switch, View } from 'r
 import { ErrorNote, Loading, Segmented, Stepper } from '@/components/form';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-provider';
+import { useFitness } from '@/features/fitness/api';
+import { FitnessGoalsCard } from '@/features/fitness/components';
 import { fetchAllWorkouts, useProfile, useProfileSummary, useUpdateProfile } from '@/features/profile/api';
 import { Avatar } from '@/features/profile/avatar';
 import { downloadFile, workoutsToCsv } from '@/features/profile/export';
@@ -89,6 +93,8 @@ export default function ProfileScreen() {
       </Pressable>
 
       <Overview />
+
+      <FitnessSection unit={p.unit} />
 
       <SectionTitle>Preferences</SectionTitle>
       <Card className="py-1">
@@ -170,6 +176,28 @@ export default function ProfileScreen() {
 
       <Button title="Sign out" variant="secondary" className="mt-6" icon={<LogOut color={colors.fg} size={18} />} onPress={signOut} />
     </Screen>
+  );
+}
+
+/** My fitness goals card plus the rows that edit them. */
+function FitnessSection({ unit }: { unit: 'kg' | 'lb' }) {
+  const { profile, summary } = useFitness();
+  if (!profile || !summary) return null;
+  return (
+    <>
+      <SectionTitle>Fitness</SectionTitle>
+      <FitnessGoalsCard s={summary} goal={profile.goal} unit={unit} />
+      <Card className="mt-3 py-1">
+        <Row icon={PersonStanding} title="Body profile & goals" subtitle="Goal, target weight, age, height, activity" onPress={() => router.push('/settings/body-profile')} />
+        <Divider />
+        <Row
+          icon={HeartPulse}
+          title="Nutrition targets"
+          subtitle={summary.calories ? `${summary.calories.kcal.toLocaleString('en-US')} kcal · ${summary.macros?.proteinG ?? 0} g protein (estimated)` : 'Estimated calories, protein, carbs and fat'}
+          onPress={() => router.push('/fitness')}
+        />
+      </Card>
+    </>
   );
 }
 

@@ -5,7 +5,7 @@ import { SUPPORT_EMAIL } from '@/lib/site';
 export type LegalSection = { heading: string; paragraphs?: string[]; bullets?: string[] };
 export type LegalDocument = { title: string; effective: string; intro: string; sections: LegalSection[] };
 
-const EFFECTIVE = 'November 27, 2026';
+const EFFECTIVE = 'November 28, 2026';
 
 export const privacyPolicy: LegalDocument = {
   title: 'Privacy Policy',
@@ -18,6 +18,7 @@ export const privacyPolicy: LegalDocument = {
       bullets: [
         'Account details: your email address and password. Passwords are stored only as a secure hash by our authentication provider; we never see them.',
         'Profile details: an optional display name and profile photo, and your onboarding answers (training goal, experience level, training days per week and preferred units).',
+        'Optional body details: your age (stored as a birth year), sex, height, activity level, target weight and body measurements such as weight and waist. You choose whether to provide these, and can change or remove them at any time.',
         'Training data: the workouts, exercises, sets, weights, reps, rest times, templates, programs, personal records and body-weight entries you log.',
       ],
     },
@@ -40,7 +41,7 @@ export const privacyPolicy: LegalDocument = {
     {
       heading: 'Fitness information',
       paragraphs: [
-        'Workout and body-weight data can be considered health-related. We use it only to provide Gymly to you. It is private to your account and is never shared with other users or third parties, except the service providers below that store it on our behalf.',
+        'Workout data and body details can be considered health-related. We use them only to provide Gymly to you, for example to estimate your BMI, calorie and nutrition targets inside the app. It is private to your account and is never shared with other users or third parties, except the service providers below that store it on our behalf.',
       ],
     },
     {
@@ -92,7 +93,7 @@ export const termsOfService: LegalDocument = {
     {
       heading: 'Health and safety',
       paragraphs: [
-        "Gymly provides tools for logging workouts and following training programs. It is not medical advice. Talk to a doctor before starting a new exercise program, especially if you have an injury or health condition. Exercise carries a risk of injury; train within your abilities, use good form and stop if something hurts. You're responsible for how you train.",
+        "Gymly provides tools for logging workouts and following training programs, plus general estimates such as BMI, calorie and nutrition targets. None of this is medical or dietary advice, and estimates can be wrong for your body. Talk to a doctor before starting a new exercise program, especially if you have an injury or health condition. Exercise carries a risk of injury; train within your abilities, use good form and stop if something hurts. You're responsible for how you train.",
       ],
     },
     {

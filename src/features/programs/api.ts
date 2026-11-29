@@ -51,6 +51,8 @@ export const GOAL_LABELS: Record<Enums<'training_goal'>, string> = {
   general_fitness: 'General fitness',
   endurance: 'Endurance',
   hybrid: 'Strength & size',
+  fat_loss: 'Fat loss',
+  recomposition: 'Recomposition',
 };
 
 const useUid = () => useAuth().session?.user.id;

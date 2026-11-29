@@ -43,6 +43,11 @@ describe('recommendedProgramId', () => {
     expect(recommendedProgramId(fourDay, 'intermediate', 'general_fitness')).toBe('ul'); // no fit: the regular plan
     expect(recommendedProgramId(fourDay, 'intermediate')).toBe('ul');
   });
+  it('maps body-composition goals to related program goals', () => {
+    const plans = [{ ...p('gen', 4, 'intermediate'), goal: 'general_fitness' }, { ...p('size', 4, 'intermediate'), goal: 'hybrid' }];
+    expect(recommendedProgramId(plans, 'intermediate', 'recomposition')).toBe('size');
+    expect(recommendedProgramId(plans, 'intermediate', 'fat_loss')).toBe('gen');
+  });
   it('gives the badge to a regular plan over a featured one on a full tie', () => {
     const sixDay = [{ ...p('golden', 6, 'advanced'), goal: 'muscle', featured: true }, { ...p('ppl', 6, 'advanced'), goal: 'muscle' }];
     expect(recommendedProgramId(sixDay, 'advanced', 'strength')).toBe('ppl');
