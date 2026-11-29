@@ -109,3 +109,25 @@ test('recommendations respect equipment and explain why', async ({ page }) => {
   await expect(badge.filter({ visible: true }).first()).toBeVisible();
   await expect(visibleText(page, /because it fits 3 days a week.*dumbbells at home/, false)).toBeVisible();
 });
+
+test('check-in suggests a calorie tweak from a stalled trend; sample day and insights show', async ({ page }) => {
+  const email = await signUp(page, 'checkin');
+  const uid = `(select id from auth.users where email = '${email}')`;
+  // Fat loss goal with four weeks of flat weigh-ins: the trend stalls, so a small cut is suggested.
+  sql(`update public.profiles set goal = 'fat_loss', birth_year = extract(year from now())::int - 30, sex = 'male', height_cm = 180, activity_level = 'moderate' where id = ${uid};
+       insert into public.body_measurements (user_id, measured_on, weight_kg) select ${uid}, current_date - g, 80 + (g % 2) * 0.2 from generate_series(0, 28, 2) g;`);
+  await page.goto('/fitness');
+  await expect(visibleText(page, '2,260')).toBeVisible();
+  await expect(visibleText(page, /weight isn’t trending down yet/, false)).toBeVisible();
+  await tap(page, 'Apply −150 kcal a day');
+  await expect(visibleText(page, /Includes your −150 kcal check-in adjustment/, false)).toBeVisible();
+  await expect(visibleText(page, '2,110')).toBeVisible();
+  // No stacking: the next suggestion waits for the change to play out.
+  await expect(visibleText(page, /Give it about 14 more days/, false)).toBeVisible();
+  await tap(page, 'Reset');
+  await expect(visibleText(page, '2,260')).toBeVisible();
+
+  await tap(page, 'Show a sample day');
+  await expect(visibleText(page, 'Breakfast')).toBeVisible();
+  await expect(visibleText(page, 'Room to build consistency')).toBeVisible();
+});

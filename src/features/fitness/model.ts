@@ -40,6 +40,7 @@ export type ProfileFitness = {
   activity_level: ActivityLevel | null;
   target_weight_kg: number | string | null;
   goal_start_weight_kg: number | string | null;
+  calorie_adjustment?: number | null;
 };
 
 const num = (v: number | string | null | undefined) => (v === null || v === undefined || v === '' ? null : Number(v));
@@ -53,7 +54,7 @@ export function fitnessSummary(p: ProfileFitness, latestKg: number | null, now =
   const bmiValue = bmi(latestKg, heightCm);
   const bmrKcal = bmr({ weightKg: latestKg, heightCm, age, sex: p.sex });
   const maintenance = tdee(bmrKcal, p.activity_level);
-  const calories = calorieTarget(maintenance, bmrKcal, p.goal);
+  const calories = calorieTarget(maintenance, bmrKcal, p.goal, p.calorie_adjustment ?? 0);
   const macros = calories && latestKg !== null && heightCm !== null ? macroTargets(calories.kcal, latestKg, heightCm, p.goal) : null;
 
   // What's still needed for calorie estimates, in the order the form asks for it.

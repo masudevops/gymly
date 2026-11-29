@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { Activity, Flame, Footprints, Pencil, Scale, TrendingDown, TrendingUp } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { ErrorNote, Header, IconButton, Loading } from '@/components/form';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { useFitness } from '@/features/fitness/api';
 import { BmiScale, MacroBar, StatTile, WeightGoalBar } from '@/features/fitness/components';
+import { AdjustmentNote, CheckInSection, InsightsSection, SampleDay } from '@/features/fitness/insights';
 import { goalTitle } from '@/features/fitness/model';
 import { BMI_BANDS } from '@/lib/body';
 import { formatWeight } from '@/lib/format';
@@ -29,6 +30,8 @@ const Fine = ({ children }: { children: ReactNode }) => <AppText variant="captio
 /** My fitness goals: weight vs target, BMI, energy and nutrition targets, activity. All estimates. */
 export default function FitnessScreen() {
   const { profile: p, summary: s, isPending, error } = useFitness();
+  // Captured once per visit; render must stay pure for the React Compiler.
+  const [now] = useState(() => Date.now());
   if (isPending) return <Screen><Header title="My fitness goals" /><Loading /></Screen>;
   if (error || !p || !s) return <Screen><Header title="My fitness goals" /><ErrorNote message="Couldn’t load your profile." /></Screen>;
   const unit = p.unit;
@@ -123,6 +126,7 @@ export default function FitnessScreen() {
               />
             </View>
             <AppText variant="label">{s.calories.note}</AppText>
+            <AdjustmentNote adjustment={s.calories.adjustment} />
             <View className="gap-3">
               <MacroBar label="Protein" grams={s.macros.proteinG} kcalPerGram={4} total={s.calories.kcal} />
               <MacroBar label="Carbohydrates" grams={s.macros.carbsG} kcalPerGram={4} total={s.calories.kcal} />
@@ -134,6 +138,10 @@ export default function FitnessScreen() {
           </Section>
         )
       )}
+
+      {!s.minor && s.calories && s.macros && p.goal && <CheckInSection goal={p.goal} adjustment={p.calorie_adjustment} adjustedOn={p.calorie_adjusted_on} unit={unit} now={now} />}
+      {!s.minor && s.calories && s.macros && <SampleDay kcal={s.calories.kcal} proteinG={s.macros.proteinG} />}
+      <InsightsSection goal={p.goal} plannedPerWeek={p.training_days} now={now} />
 
       <Section icon={<Footprints color={colors.iris} size={18} />} title="Activity">
         <View className="flex-row flex-wrap gap-2">

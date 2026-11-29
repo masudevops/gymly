@@ -75,13 +75,14 @@ export function tdee(bmrKcal: number | null, activity: ActivityLevel | null | un
   return bmrKcal * factorOf(activity);
 }
 
-export type CalorieTarget = { kcal: number; maintenance: number; change: number; note: string };
+export type CalorieTarget = { kcal: number; maintenance: number; change: number; note: string; adjustment: number };
 
 /**
  * Daily calorie target for a goal. Deficits and surpluses are capped and the target never drops below
- * BMR, so recommendations stay moderate. Rounded to 10 kcal.
+ * BMR, so recommendations stay moderate. `adjustment` is a user-accepted check-in tweak; the result stays
+ * within 75–120% of maintenance and above BMR whatever it is. Rounded to 10 kcal.
  */
-export function calorieTarget(maintenance: number | null, bmrKcal: number | null, goal: FitnessGoal | null | undefined): CalorieTarget | null {
+export function calorieTarget(maintenance: number | null, bmrKcal: number | null, goal: FitnessGoal | null | undefined, adjustment = 0): CalorieTarget | null {
   if (maintenance === null || bmrKcal === null) return null;
   let kcal = maintenance;
   let note = 'Around maintenance: enough to fuel training and recovery.';
@@ -95,9 +96,11 @@ export function calorieTarget(maintenance: number | null, bmrKcal: number | null
     kcal = maintenance + Math.min(maintenance * 0.1, 300);
     note = 'A small surplus to support muscle growth while limiting fat gain.';
   }
+  const base = kcal;
+  kcal = Math.min(Math.max(base + adjustment, bmrKcal, maintenance * 0.75), maintenance * 1.2);
   const m = round(maintenance, 10);
   const t = round(kcal, 10);
-  return { kcal: t, maintenance: m, change: t - m, note };
+  return { kcal: t, maintenance: m, change: t - m, note, adjustment: t - round(base, 10) };
 }
 
 export type Macros = { proteinG: number; fatG: number; carbsG: number };
