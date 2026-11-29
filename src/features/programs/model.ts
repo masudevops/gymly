@@ -1,5 +1,6 @@
 // Pure program helpers: preview stats derived from the program's own data (so they can't drift from it)
 // and the editor's state <-> save_program payload mapping. Unit-tested in model.test.ts.
+import type { MuscleRegion } from '@/features/exercises/muscles';
 import type { ExerciseKind } from '@/features/workout/model';
 
 export type MuscleGroup =
@@ -13,6 +14,8 @@ export type ExerciseInfo = {
   kind: ExerciseKind;
   primary_muscle: MuscleGroup;
   secondary_muscles: MuscleGroup[];
+  primary_regions?: MuscleRegion[];
+  secondary_regions?: MuscleRegion[];
   equipment: Equipment;
 };
 
@@ -69,17 +72,6 @@ export function weeklySetsByMuscle(days: { exercises: DayExercise[] }[]): { musc
     .sort((a, b) => b.sets - a.sets || COUNTED.indexOf(a.muscle) - COUNTED.indexOf(b.muscle));
 }
 
-/**
- * Muscle map highlighting: muscles with at least `primaryMin` direct sets a week are primary; muscles
- * trained lightly or only as a helper (secondary muscle of an exercise) are secondary.
- */
-export function muscleMapSets(days: { exercises: DayExercise[] }[], primaryMin = 4) {
-  const volume = weeklySetsByMuscle(days);
-  const primary = volume.filter((v) => v.sets >= primaryMin).map((v) => v.muscle);
-  const helpers = days.flatMap((d) => d.exercises.flatMap((e) => e.exercise.secondary_muscles)).filter((m) => COUNTED.includes(m));
-  const secondary = [...new Set([...volume.map((v) => v.muscle), ...helpers])].filter((m) => !primary.includes(m));
-  return { primary, secondary };
-}
 
 export const EQUIPMENT_LABELS: Record<Equipment, string> = {
   barbell: 'Barbell',

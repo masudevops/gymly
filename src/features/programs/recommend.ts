@@ -25,16 +25,27 @@ export function defaultDayCount(trainingDays: number | null | undefined, availab
 
 /**
  * The program to badge "Recommended" for this experience level: an exact level match first,
- * otherwise the nearest level (ties go to the easier program). Null when there are no programs.
+ * otherwise the nearest level (ties go to the easier program). Among equally close plans, one built for
+ * the user's goal wins; a strength-and-size (hybrid) plan half-matches both strength and muscle goals.
+ * Featured plans are already promoted in their own row, so on a full tie a regular plan gets the badge.
+ * Then list order. Null when there are no programs.
  */
-export function recommendedProgramId<T extends { id: string; level: Level }>(programs: T[], experience: Level | null | undefined): string | null {
+export function recommendedProgramId<T extends { id: string; level: Level; goal?: string | null; featured?: boolean }>(
+  programs: T[],
+  experience: Level | null | undefined,
+  goal?: string | null,
+): string | null {
   if (programs.length === 0) return null;
   const target = LEVEL_RANK[experience ?? 'beginner'];
+  // Lower is better, compared left to right.
+  const goalFit = (p: T) => (!goal ? 1 : p.goal === goal ? 0 : p.goal === 'hybrid' && (goal === 'strength' || goal === 'muscle') ? 0.5 : 1);
+  const score = (p: T) => [Math.abs(LEVEL_RANK[p.level] - target), LEVEL_RANK[p.level], goalFit(p), p.featured ? 1 : 0];
   let best = programs[0];
   for (const p of programs) {
-    const d = Math.abs(LEVEL_RANK[p.level] - target);
-    const bd = Math.abs(LEVEL_RANK[best.level] - target);
-    if (d < bd || (d === bd && LEVEL_RANK[p.level] < LEVEL_RANK[best.level])) best = p;
+    const a = score(p);
+    const b = score(best);
+    const i = a.findIndex((v, k) => v !== b[k]);
+    if (i >= 0 && a[i] < b[i]) best = p;
   }
   return best.id;
 }

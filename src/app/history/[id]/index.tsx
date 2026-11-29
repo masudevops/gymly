@@ -3,7 +3,9 @@ import { CloudOff, PartyPopper, Pencil, Trash2, Trophy } from 'lucide-react-nati
 import { View } from 'react-native';
 
 import { ErrorNote, Header, IconButton, Loading } from '@/components/form';
+import { MuscleMapToggle } from '@/components/muscle-map';
 import { AppText, Button, Card, Screen } from '@/components/ui';
+import { regionsForSets } from '@/features/exercises/muscles';
 import { DailyQuote } from '@/features/motivation/daily-quote';
 import { useUnit } from '@/features/profile/api';
 import { useWorkoutPRs } from '@/features/progress/api';
@@ -67,6 +69,10 @@ export default function WorkoutDetailScreen() {
   const allSets = w.workout_exercises.flatMap((e) => e.workout_sets);
   const volume = totalVolume(allSets.map((s) => ({ weight: s.weight_kg ?? 0, reps: s.reps ?? 0, isWarmup: s.is_warmup })));
 
+  // Muscles worked: direct targets of any working set are primary.
+  const muscles = regionsForSets(
+    w.workout_exercises.flatMap((we) => (we.exercise ? [{ exercise: we.exercise, sets: we.workout_sets.filter((s) => !s.is_warmup).length }] : [])),
+  );
   const prExercises = new Set((prs.data ?? []).map((p) => p.exercise_id));
 
   const onDelete = async () => {
@@ -109,6 +115,12 @@ export default function WorkoutDetailScreen() {
         <Stat label="Sets" value={String(allSets.length)} />
         <Stat label="Volume" value={volume > 0 ? formatVolume(volume, unit) : '—'} />
       </View>
+
+      {muscles.primary.length + muscles.secondary.length > 0 && (
+        <Card className="mt-4 px-4 py-2">
+          <MuscleMapToggle {...muscles} label="Muscles worked" />
+        </Card>
+      )}
 
       {prs.data && prs.data.length > 0 && (
         <View className="mt-4 gap-2 rounded-2xl border border-volt/40 bg-volt/10 p-4">

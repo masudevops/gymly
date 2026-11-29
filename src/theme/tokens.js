@@ -16,6 +16,7 @@ const colors = {
   // Brand
   volt: '#D4FF3A', // primary accent: CTAs, active states, PRs
   'volt-dim': '#A8CC2E', // pressed accent
+  'volt-muted': '#6E8526', // secondary muscles on the muscle map
   iris: '#8B7CFF', // secondary accent: charts, programs
 
   // Feedback

@@ -4,8 +4,9 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { ErrorNote, Header, IconButton, Loading } from '@/components/form';
-import { MuscleMap } from '@/components/muscle-map';
+import { MuscleMap, MuscleMapToggle } from '@/components/muscle-map';
 import { AppText, Button, Card, Screen } from '@/components/ui';
+import { regionsForSets } from '@/features/exercises/muscles';
 import {
   GOAL_LABELS,
   LEVEL_LABELS,
@@ -17,7 +18,7 @@ import {
   useStartProgram,
 } from '@/features/programs/api';
 import { Tag } from '@/features/programs/components';
-import { EQUIPMENT_LABELS, equipmentNeeded, estimateSessionMinutes, muscleMapSets, sessionRangeLabel, weeklySetsByMuscle } from '@/features/programs/model';
+import { EQUIPMENT_LABELS, equipmentNeeded, estimateSessionMinutes, sessionRangeLabel, weeklySetsByMuscle } from '@/features/programs/model';
 import { UpNextCard } from '@/features/programs/up-next-card';
 import { confirm } from '@/lib/confirm';
 import { colors } from '@/theme/tokens';
@@ -55,7 +56,8 @@ export default function ProgramDetailScreen() {
 
   const days = p.program_days.map((d) => ({ exercises: d.program_day_exercises }));
   const volume = weeklySetsByMuscle(days);
-  const map = muscleMapSets(days);
+  // Weekly coverage: a region is primary from 4 direct sets a week (one pass through the days).
+  const map = regionsForSets(days.flatMap((d) => d.exercises), 4);
   const equipment = equipmentNeeded(days);
   const maxSets = Math.max(1, ...volume.map((v) => v.sets));
 
@@ -216,6 +218,7 @@ export default function ProgramDetailScreen() {
                 {e.notes && <AppText variant="caption" className="text-muted">{e.notes}</AppText>}
               </View>
             ))}
+            <MuscleMapToggle {...regionsForSets(d.program_day_exercises)} />
           </Card>
         ))}
       </View>

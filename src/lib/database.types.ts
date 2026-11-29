@@ -39,14 +39,14 @@ export type Database = {
                   ]
                 },"exercises": {
                   Row: {
-                    "created_at": string,"equipment": Database["public"]['Enums']["equipment"],"form_tip": string | null,"id": string,"instructions": string | null,"kind": Database["public"]['Enums']["exercise_kind"],"name": string,"owner_id": string | null,"primary_muscle": Database["public"]['Enums']["muscle_group"],"secondary_muscles": (Database["public"]['Enums']["muscle_group"])[]
+                    "created_at": string,"equipment": Database["public"]['Enums']["equipment"],"form_tip": string | null,"id": string,"instructions": string | null,"kind": Database["public"]['Enums']["exercise_kind"],"name": string,"owner_id": string | null,"primary_muscle": Database["public"]['Enums']["muscle_group"],"primary_regions": (Database["public"]['Enums']["muscle_region"])[],"secondary_muscles": (Database["public"]['Enums']["muscle_group"])[],"secondary_regions": (Database["public"]['Enums']["muscle_region"])[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"equipment": Database["public"]['Enums']["equipment"],"form_tip"?: string | null,"id"?: string,"instructions"?: string | null,"kind"?: Database["public"]['Enums']["exercise_kind"],"name": string,"owner_id"?: string | null,"primary_muscle": Database["public"]['Enums']["muscle_group"],"secondary_muscles"?: (Database["public"]['Enums']["muscle_group"])[]
+                    "created_at"?: string,"equipment": Database["public"]['Enums']["equipment"],"form_tip"?: string | null,"id"?: string,"instructions"?: string | null,"kind"?: Database["public"]['Enums']["exercise_kind"],"name": string,"owner_id"?: string | null,"primary_muscle": Database["public"]['Enums']["muscle_group"],"primary_regions"?: (Database["public"]['Enums']["muscle_region"])[],"secondary_muscles"?: (Database["public"]['Enums']["muscle_group"])[],"secondary_regions"?: (Database["public"]['Enums']["muscle_region"])[]
                   }
                   Update: {
-                    "created_at"?: string,"equipment"?: Database["public"]['Enums']["equipment"],"form_tip"?: string | null,"id"?: string,"instructions"?: string | null,"kind"?: Database["public"]['Enums']["exercise_kind"],"name"?: string,"owner_id"?: string | null,"primary_muscle"?: Database["public"]['Enums']["muscle_group"],"secondary_muscles"?: (Database["public"]['Enums']["muscle_group"])[]
+                    "created_at"?: string,"equipment"?: Database["public"]['Enums']["equipment"],"form_tip"?: string | null,"id"?: string,"instructions"?: string | null,"kind"?: Database["public"]['Enums']["exercise_kind"],"name"?: string,"owner_id"?: string | null,"primary_muscle"?: Database["public"]['Enums']["muscle_group"],"primary_regions"?: (Database["public"]['Enums']["muscle_region"])[],"secondary_muscles"?: (Database["public"]['Enums']["muscle_group"])[],"secondary_regions"?: (Database["public"]['Enums']["muscle_region"])[]
                   }
                   Relationships: [
                     
@@ -343,7 +343,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "enrollment_status": "active"|"completed"|"abandoned","equipment": "barbell"|"dumbbell"|"machine"|"cable"|"bodyweight"|"kettlebell"|"band"|"smith_machine"|"other","exercise_kind": "weight_reps"|"reps_only"|"duration","experience_level": "beginner"|"intermediate"|"advanced","muscle_group": "chest"|"back"|"shoulders"|"biceps"|"triceps"|"forearms"|"quads"|"hamstrings"|"glutes"|"calves"|"core"|"full_body"|"cardio","training_goal": "strength"|"muscle"|"general_fitness"|"endurance"|"hybrid","unit_system": "kg"|"lb"
+            "enrollment_status": "active"|"completed"|"abandoned","equipment": "barbell"|"dumbbell"|"machine"|"cable"|"bodyweight"|"kettlebell"|"band"|"smith_machine"|"other","exercise_kind": "weight_reps"|"reps_only"|"duration","experience_level": "beginner"|"intermediate"|"advanced","muscle_group": "chest"|"back"|"shoulders"|"biceps"|"triceps"|"forearms"|"quads"|"hamstrings"|"glutes"|"calves"|"core"|"full_body"|"cardio","muscle_region": "chest"|"upper_chest"|"front_delts"|"side_delts"|"rear_delts"|"triceps"|"biceps"|"forearms"|"traps"|"lats"|"upper_back"|"lower_back"|"abs"|"obliques"|"glutes"|"quads"|"hamstrings"|"calves"|"adductors"|"abductors","training_goal": "strength"|"muscle"|"general_fitness"|"endurance"|"hybrid","unit_system": "kg"|"lb"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -463,7 +463,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "enrollment_status": ["active", "completed", "abandoned"],"equipment": ["barbell", "dumbbell", "machine", "cable", "bodyweight", "kettlebell", "band", "smith_machine", "other"],"exercise_kind": ["weight_reps", "reps_only", "duration"],"experience_level": ["beginner", "intermediate", "advanced"],"muscle_group": ["chest", "back", "shoulders", "biceps", "triceps", "forearms", "quads", "hamstrings", "glutes", "calves", "core", "full_body", "cardio"],"training_goal": ["strength", "muscle", "general_fitness", "endurance", "hybrid"],"unit_system": ["kg", "lb"]
+            "enrollment_status": ["active", "completed", "abandoned"],"equipment": ["barbell", "dumbbell", "machine", "cable", "bodyweight", "kettlebell", "band", "smith_machine", "other"],"exercise_kind": ["weight_reps", "reps_only", "duration"],"experience_level": ["beginner", "intermediate", "advanced"],"muscle_group": ["chest", "back", "shoulders", "biceps", "triceps", "forearms", "quads", "hamstrings", "glutes", "calves", "core", "full_body", "cardio"],"muscle_region": ["chest", "upper_chest", "front_delts", "side_delts", "rear_delts", "triceps", "biceps", "forearms", "traps", "lats", "upper_back", "lower_back", "abs", "obliques", "glutes", "quads", "hamstrings", "calves", "adductors", "abductors"],"training_goal": ["strength", "muscle", "general_fitness", "endurance", "hybrid"],"unit_system": ["kg", "lb"]
           }
         }
 } as const

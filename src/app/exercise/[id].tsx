@@ -9,6 +9,7 @@ import { Chip, ErrorNote, Header, Loading } from "@/components/form";
 import { MuscleMap } from "@/components/muscle-map";
 import { AppText, Card, Screen } from "@/components/ui";
 import { MUSCLE_LABELS, useExercises } from "@/features/exercises/api";
+import { exerciseRegions } from "@/features/exercises/muscles";
 import { useUnit } from "@/features/profile/api";
 import { useExerciseHistory } from "@/features/progress/api";
 import { kgToDisplay } from "@/lib/fitness";
@@ -134,10 +135,7 @@ export default function ExerciseDetailScreen() {
 
       {exercise && (
         <Card className="mt-5 gap-5">
-          <MuscleMap
-            primary={exercise.primary_muscle}
-            secondary={exercise.secondary_muscles}
-          />
+          <MuscleMap {...exerciseRegions(exercise)} />
           {exercise.instructions && (
             <View className="gap-3">
               <AppText variant="heading">How to do it</AppText>

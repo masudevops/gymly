@@ -101,7 +101,7 @@ export function useWorkoutDetail(id: string) {
       const { data, error } = await supabase
         .from('workouts')
         .select(
-          'id, name, notes, started_at, finished_at, workout_exercises(id, position, notes, exercise:exercises(id, name, kind), workout_sets(id, position, weight_kg, reps, duration_seconds, rpe, is_warmup))',
+          'id, name, notes, started_at, finished_at, workout_exercises(id, position, notes, exercise:exercises(id, name, kind, primary_muscle, secondary_muscles, primary_regions, secondary_regions), workout_sets(id, position, weight_kg, reps, duration_seconds, rpe, is_warmup))',
         )
         .eq('id', id)
         .order('position', { referencedTable: 'workout_exercises' })

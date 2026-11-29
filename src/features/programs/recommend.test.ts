@@ -36,6 +36,17 @@ describe('recommendedProgramId', () => {
     expect(recommendedProgramId(threeDay, 'advanced')).toBe('strength');
     expect(recommendedProgramId([p('ppl', 6, 'advanced')], 'beginner')).toBe('ppl');
   });
+  it('breaks ties at the same level by goal; hybrid plans half-match strength and muscle', () => {
+    const fourDay = [{ ...p('classic', 4, 'intermediate'), goal: 'hybrid', featured: true }, { ...p('ul', 4, 'intermediate'), goal: 'strength' }];
+    expect(recommendedProgramId(fourDay, 'intermediate', 'strength')).toBe('ul');
+    expect(recommendedProgramId(fourDay, 'intermediate', 'muscle')).toBe('classic');
+    expect(recommendedProgramId(fourDay, 'intermediate', 'general_fitness')).toBe('ul'); // no fit: the regular plan
+    expect(recommendedProgramId(fourDay, 'intermediate')).toBe('ul');
+  });
+  it('gives the badge to a regular plan over a featured one on a full tie', () => {
+    const sixDay = [{ ...p('golden', 6, 'advanced'), goal: 'muscle', featured: true }, { ...p('ppl', 6, 'advanced'), goal: 'muscle' }];
+    expect(recommendedProgramId(sixDay, 'advanced', 'strength')).toBe('ppl');
+  });
   it('treats an unknown experience as beginner, and returns null with no programs', () => {
     expect(recommendedProgramId(threeDay, null)).toBe('found');
     expect(recommendedProgramId([], 'beginner')).toBeNull();
