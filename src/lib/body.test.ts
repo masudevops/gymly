@@ -86,6 +86,14 @@ describe('calorieTarget', () => {
     expect(calorieTarget(3500, 2000, 'muscle')?.change).toBe(300);
   });
 
+  it('applies an accepted adjustment within safe bounds', () => {
+    expect(calorieTarget(2760, 1780, 'fat_loss', -150)).toMatchObject({ kcal: 2110, adjustment: -150 });
+    // Floor: never below BMR or 75% of maintenance.
+    expect(calorieTarget(2000, 1500, 'fat_loss', -500)).toMatchObject({ kcal: 1500, adjustment: -100 });
+    // Ceiling: at most 120% of maintenance.
+    expect(calorieTarget(2500, 1700, 'muscle', 500)?.kcal).toBe(3000);
+  });
+
   it('holds maintenance for strength and general fitness', () => {
     expect(calorieTarget(2760, 1780, 'strength')?.change).toBe(0);
     expect(calorieTarget(2760, 1780, 'general_fitness')?.change).toBe(0);
