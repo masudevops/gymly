@@ -1,4 +1,4 @@
-import { exerciseRegions, regionList, regionsForSets, type RegionSource } from './muscles';
+import { exerciseRegions, heatTier, regionList, regionsForSets, regionVolume, type RegionSource } from './muscles';
 
 const bench: RegionSource = { primary_muscle: 'chest', secondary_muscles: ['triceps', 'shoulders'], primary_regions: ['chest'], secondary_regions: ['front_delts', 'triceps'] };
 const pushdown: RegionSource = { primary_muscle: 'triceps', secondary_muscles: [], primary_regions: ['triceps'], secondary_regions: [] };
@@ -47,5 +47,18 @@ describe('regionList', () => {
     expect(regionList(['chest'])).toBe('Chest');
     expect(regionList(['chest', 'front_delts', 'triceps'])).toBe('Chest, Front delts and Triceps');
     expect(regionList([])).toBe('');
+  });
+});
+
+describe('regionVolume and heatTier', () => {
+  it('counts primary sets fully and secondary sets at half', () => {
+    const v = regionVolume([{ ...bench, sets: 4 }, { ...pushdown, sets: 3 }]);
+    expect(v.get('chest')).toBe(4);
+    expect(v.get('triceps')).toBe(5); // 3 direct + 4 × 0.5
+    expect(v.get('front_delts')).toBe(2);
+  });
+
+  it('bands weekly sets into shades', () => {
+    expect([0, 1, 3, 6, 9.5, 10, 20].map(heatTier)).toEqual([0, 1, 2, 3, 3, 4, 4]);
   });
 });

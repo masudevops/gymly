@@ -60,6 +60,20 @@ export function useWeeklyMuscleSets(weeks = 2) {
 }
 
 /** Days with workouts over the last `weeks` weeks (Monday-aligned), in the user's timezone. */
+/** Working sets per exercise for the last `weeks` weeks, with muscle data, for the heatmap. */
+export function useWeeklyExerciseSets(weeks = 2) {
+  const uid = useUid();
+  return useQuery({
+    queryKey: ['stats', 'weekly-exercise-sets', weeks, uid],
+    enabled: !!uid,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('weekly_exercise_sets', { p_weeks: weeks, p_tz: userTimeZone() });
+      if (error) throw error;
+      return data.map((r) => ({ ...r, sets: Number(r.sets) }));
+    },
+  });
+}
+
 export function useTrainingDays(weeks = 16) {
   const uid = useUid();
   const from = toDay(addDays(startOfWeek(new Date()), -7 * (weeks - 1)));

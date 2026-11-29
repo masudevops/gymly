@@ -9,6 +9,7 @@ import { AppText, Button, Card, Screen } from '@/components/ui';
 import { MUSCLE_LABELS, type MuscleGroup } from '@/features/exercises/api';
 import { BodyProgressCard } from '@/features/fitness/body-progress-card';
 import { DailyQuote } from '@/features/motivation/daily-quote';
+import { MuscleHeatmapCard } from '@/features/progress/heatmap-card';
 import { useProfile } from '@/features/profile/api';
 import { usePersonalRecords, useTrainingDays, useWeeklyMuscleSets } from '@/features/progress/api';
 import { TabTitle } from '@/features/share/share-gymly';
@@ -135,6 +136,8 @@ export default function ProgressScreen() {
         </View>
       ) : (
         <>
+          <MuscleHeatmapCard />
+
           <Card className="mt-4 gap-4">
             <View>
               <AppText variant="heading">Sets per muscle</AppText>
