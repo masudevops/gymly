@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/features/auth/auth-provider';
+import { parseAlternatives } from '@/features/exercises/swap';
 import type { DayExercise, SavePayload } from '@/features/programs/model';
 import type { ExerciseKind, TemplateSeed } from '@/features/workout/model';
 import type { Enums } from '@/lib/database.types';
@@ -177,6 +178,7 @@ export function programDaySeed(day: ProgramDay, enrollmentId: string, week: numb
       targetRepsMin: e.reps_min,
       restSeconds: e.rest_seconds,
       progression: e.reps_min === null ? null : { repsMin: e.reps_min, repsMax: e.reps_max ?? e.reps_min, equipment: e.exercise.equipment },
+      alternatives: parseAlternatives(e.notes),
     })),
   };
 }

@@ -12,13 +12,13 @@ export type TemplateExerciseRow = {
   target_reps_min: number | null;
   target_reps_max: number | null;
   rest_seconds: number | null;
-  exercise: { id: string; name: string; kind: 'weight_reps' | 'reps_only' | 'duration' };
+  exercise: { id: string; name: string; kind: 'weight_reps' | 'reps_only' | 'duration'; equipment?: string };
 };
 
 export type Template = { id: string; name: string; notes: string | null; template_exercises: TemplateExerciseRow[] };
 
 const SELECT =
-  'id, name, notes, template_exercises(id, position, target_sets, target_reps_min, target_reps_max, rest_seconds, exercise:exercises(id, name, kind))';
+  'id, name, notes, template_exercises(id, position, target_sets, target_reps_min, target_reps_max, rest_seconds, exercise:exercises(id, name, kind, equipment))';
 
 export function useTemplates() {
   const { session } = useAuth();
