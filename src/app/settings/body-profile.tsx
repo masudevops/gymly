@@ -1,0 +1,129 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { ChoiceCard, Chip, ErrorNote, Field, Header, Loading, Segmented } from '@/components/form';
+import { AppText, Button, Card, Screen } from '@/components/ui';
+import { useLatestWeight, useSaveBodyProfile } from '@/features/fitness/api';
+import { BodyFields } from '@/features/fitness/body-fields';
+import { draftFrom, parseDraft, type BodyDraft } from '@/features/fitness/draft';
+import { GOAL_OPTIONS } from '@/features/fitness/model';
+import { useProfile } from '@/features/profile/api';
+import { birthYearFor, suggestedMilestone, validateBody, WEIGHT_GOALS, type FitnessGoal } from '@/lib/body';
+import { toDay } from '@/lib/dates';
+import { displayToKg } from '@/lib/fitness';
+import { formatWeight, parseNumber } from '@/lib/format';
+
+type Experience = 'beginner' | 'intermediate' | 'advanced';
+
+/** Edit goal, target weight, experience and body details. Everything is optional. */
+export default function BodyProfileScreen() {
+  const profile = useProfile();
+  const latest = useLatestWeight();
+  if (profile.isPending || latest.isPending) return <Screen><Header title="Body profile & goals" /><Loading /></Screen>;
+  if (!profile.data) return <Screen><Header title="Body profile & goals" /><ErrorNote message="Couldn’t load your profile." /></Screen>;
+  return <Editor p={profile.data} latestKg={latest.kg} />;
+}
+
+function Editor({ p, latestKg }: { p: NonNullable<ReturnType<typeof useProfile>['data']>; latestKg: number | null }) {
+  const unit = p.unit;
+  const save = useSaveBodyProfile();
+  const [goal, setGoal] = useState<FitnessGoal | null>(p.goal);
+  const [experience, setExperience] = useState<Experience | null>(p.experience);
+  const [target, setTarget] = useState(p.target_weight_kg === null ? '' : formatWeight(Number(p.target_weight_kg), unit));
+  const [body, setBody] = useState<BodyDraft>(() => draftFrom(p, latestKg, unit));
+  const [showErrors, setShowErrors] = useState(false);
+
+  const parsed = parseDraft(body, unit);
+  const targetNum = target.trim() === '' ? null : (parseNumber(target) ?? NaN);
+  const targetKg = targetNum === null || Number.isNaN(targetNum) ? targetNum : displayToKg(targetNum, unit);
+  const errors = validateBody({ ...parsed, targetKg });
+  const currentKg = parsed.weightKg !== null && !Number.isNaN(parsed.weightKg) ? parsed.weightKg : latestKg;
+  const milestone = suggestedMilestone(currentKg, goal);
+  const weightFocused = !!goal && WEIGHT_GOALS.includes(goal);
+
+  const onSave = () => {
+    if (Object.keys(errors).length > 0) return setShowErrors(true);
+    // Log a weigh-in only when the weight actually changed (display-rounded), so re-saving doesn’t add noise.
+    const weightChanged = parsed.weightKg !== null && (latestKg === null || formatWeight(parsed.weightKg, unit) !== formatWeight(latestKg, unit));
+    const roundedTarget = targetKg === null ? null : Math.round(targetKg * 100) / 100;
+    const goalChanged = goal !== p.goal || roundedTarget !== (p.target_weight_kg === null ? null : Number(p.target_weight_kg));
+    const startKg = parsed.weightKg ?? latestKg;
+    save.mutate(
+      {
+        weightKg: weightChanged ? parsed.weightKg : null,
+        profile: {
+          goal,
+          experience,
+          target_weight_kg: roundedTarget,
+          birth_year: parsed.age === null ? null : birthYearFor(parsed.age),
+          sex: parsed.sex,
+          height_cm: parsed.heightCm === null ? null : Math.round(parsed.heightCm * 10) / 10,
+          activity_level: parsed.activity,
+          // A new goal or target restarts "since you started" from today’s weight.
+          ...((goalChanged || p.goal_set_on === null) && startKg !== null && { goal_start_weight_kg: Math.round(startKg * 100) / 100, goal_set_on: toDay(new Date()) }),
+        },
+      },
+      { onSuccess: () => (router.canGoBack() ? router.back() : router.replace('/fitness')) },
+    );
+  };
+
+  return (
+    <Screen>
+      <Header title="Body profile & goals" />
+      <AppText variant="label" className="mb-6">
+        Everything here is optional and private to your account. It’s used only to estimate your BMI, calories and nutrition targets.
+      </AppText>
+
+      <AppText variant="heading" className="mb-3">Main goal</AppText>
+      <View className="gap-2">
+        {GOAL_OPTIONS.map((g) => (
+          <ChoiceCard key={g.value} compact title={g.title} body={g.body} selected={goal === g.value} onPress={() => setGoal(g.value)} />
+        ))}
+      </View>
+
+      <Card className="mt-5 gap-3">
+        <Field
+          label={`Target weight (${unit}, optional)`}
+          value={target}
+          onChangeText={setTarget}
+          placeholder={weightFocused ? 'e.g. your first milestone' : 'Not needed for this goal'}
+          keyboardType="decimal-pad"
+          inputMode="decimal"
+          maxLength={6}
+          error={showErrors ? errors.targetKg : undefined}
+        />
+        {milestone !== null && (
+          <View className="flex-row flex-wrap items-center gap-2">
+            <Chip label={`Use ${formatWeight(milestone, unit)} ${unit}`} onPress={() => setTarget(formatWeight(milestone, unit))} />
+            <AppText variant="caption" className="flex-1">
+              A realistic first milestone ({goal === 'fat_loss' ? 'about 5% lighter' : 'about 2.5% heavier'}). Set any target you like.
+            </AppText>
+          </View>
+        )}
+        {!weightFocused && goal && (
+          <AppText variant="caption">For this goal, strength, consistency and measurements say more than the scale. A target weight is optional.</AppText>
+        )}
+      </Card>
+
+      <AppText variant="heading" className="mb-3 mt-8">Experience</AppText>
+      <View className="self-start">
+        <Segmented<Experience | ''>
+          label="Experience"
+          value={experience ?? ''}
+          onChange={(e) => setExperience(e || null)}
+          options={[{ value: 'beginner', label: 'Beginner' }, { value: 'intermediate', label: 'Intermediate' }, { value: 'advanced', label: 'Advanced' }]}
+        />
+      </View>
+
+      <AppText variant="heading" className="mb-3 mt-8">Body</AppText>
+      <BodyFields draft={body} onChange={setBody} unit={unit} errors={showErrors ? errors : {}} />
+
+      <View className="mt-8 gap-3">
+        {showErrors && Object.keys(errors).length > 0 && <ErrorNote message="Fix the highlighted fields to save." />}
+        {save.error && <ErrorNote message="Couldn’t save. Check your connection and try again." />}
+        <Button title={save.isPending ? 'Saving…' : 'Save'} onPress={onSave} disabled={save.isPending} />
+      </View>
+    </Screen>
+  );
+}

@@ -1,49 +1,26 @@
-import { Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { ErrorNote, Field } from '@/components/form';
+import { ChoiceCard as Option, ErrorNote, Field } from '@/components/form';
 import { AppText, Button, Screen } from '@/components/ui';
-import { useUpdateProfile } from '@/features/profile/api';
+import { useSaveBodyProfile } from '@/features/fitness/api';
+import { BodyFields } from '@/features/fitness/body-fields';
+import { emptyDraft, parseDraft } from '@/features/fitness/draft';
+import { GOAL_OPTIONS } from '@/features/fitness/model';
+import { birthYearFor, validateBody } from '@/lib/body';
 import type { Enums } from '@/lib/database.types';
 import { cn } from '@/lib/cn';
-import { colors } from '@/theme/tokens';
+import { toDay } from '@/lib/dates';
 
 type Goal = Enums<'training_goal'>;
 type Experience = Enums<'experience_level'>;
 type Unit = Enums<'unit_system'>;
-
-const GOALS: { value: Goal; title: string; body: string }[] = [
-  { value: 'strength', title: 'Get stronger', body: 'Lift heavier on the big compound movements.' },
-  { value: 'muscle', title: 'Build muscle', body: 'Grow size with focused volume.' },
-  { value: 'general_fitness', title: 'Stay fit', body: 'Train consistently and feel good.' },
-  { value: 'endurance', title: 'Build endurance', body: 'Go longer, recover faster.' },
-];
 
 const EXPERIENCE: { value: Experience; title: string; body: string }[] = [
   { value: 'beginner', title: 'Beginner', body: 'Less than a year of regular training.' },
   { value: 'intermediate', title: 'Intermediate', body: '1–3 years, comfortable with the main lifts.' },
   { value: 'advanced', title: 'Advanced', body: '3+ years of structured training.' },
 ];
-
-function Option({ title, body, selected, onPress }: { title: string; body?: string; selected: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      aria-checked={selected}
-      onPress={onPress}
-      className={cn('flex-row items-center gap-4 rounded-2xl border p-4', selected ? 'border-volt bg-volt/10' : 'border-line bg-surface active:bg-raised')}
-    >
-      <View className="flex-1 gap-1">
-        <AppText variant="heading">{title}</AppText>
-        {body && <AppText variant="label">{body}</AppText>}
-      </View>
-      <View className={cn('h-6 w-6 items-center justify-center rounded-full border-2', selected ? 'border-volt bg-volt' : 'border-line')}>
-        {selected && <Check color={colors.ink} size={14} strokeWidth={3} />}
-      </View>
-    </Pressable>
-  );
-}
 
 export default function OnboardingScreen() {
   const [step, setStep] = useState(0);
@@ -52,7 +29,12 @@ export default function OnboardingScreen() {
   const [experience, setExperience] = useState<Experience | null>(null);
   const [days, setDays] = useState(3);
   const [unit, setUnit] = useState<Unit>('kg');
-  const update = useUpdateProfile();
+  const [body, setBody] = useState(emptyDraft);
+  const [showErrors, setShowErrors] = useState(false);
+  const update = useSaveBodyProfile();
+
+  const parsed = parseDraft(body, unit);
+  const bodyErrors = validateBody(parsed);
 
   const steps = [
     {
@@ -62,7 +44,7 @@ export default function OnboardingScreen() {
         <View className="gap-3">
           <Field label="Your name (optional)" value={name} onChangeText={setName} placeholder="What should we call you?" maxLength={60} />
           <View className="h-2" />
-          {GOALS.map((g) => (
+          {GOAL_OPTIONS.map((g) => (
             <Option key={g.value} title={g.title} body={g.body} selected={goal === g.value} onPress={() => setGoal(g.value)} />
           ))}
         </View>
@@ -109,22 +91,47 @@ export default function OnboardingScreen() {
         </View>
       ),
     },
+    {
+      title: 'About you (optional)',
+      valid: true,
+      body: (
+        <View className="gap-5">
+          <AppText variant="label">
+            Used only to estimate your BMI, calories and nutrition targets. Skip anything you’d rather not share; you can add it later in Profile.
+          </AppText>
+          <BodyFields draft={body} onChange={setBody} unit={unit} errors={showErrors ? bodyErrors : {}} />
+        </View>
+      ),
+    },
   ];
 
   const current = steps[step];
   const last = step === steps.length - 1;
 
-  const next = () => {
-    if (!last) return setStep(step + 1);
+  const finish = (withBody: boolean) => {
+    if (withBody && Object.keys(bodyErrors).length > 0) return setShowErrors(true);
+    const b = withBody ? parsed : null;
     update.mutate({
-      display_name: name.trim() || null,
-      goal,
-      experience,
-      training_days: days,
-      unit,
-      onboarded_at: new Date().toISOString(),
+      weightKg: b?.weightKg ?? null,
+      profile: {
+        display_name: name.trim() || null,
+        goal,
+        experience,
+        training_days: days,
+        unit,
+        onboarded_at: new Date().toISOString(),
+        ...(b && {
+          birth_year: b.age === null ? null : birthYearFor(b.age),
+          sex: b.sex,
+          height_cm: b.heightCm,
+          activity_level: b.activity,
+          ...(b.weightKg !== null && { goal_start_weight_kg: Math.round(b.weightKg * 100) / 100, goal_set_on: toDay(new Date()) }),
+        }),
+      },
     });
   };
+
+  const next = () => (last ? finish(true) : setStep(step + 1));
 
   return (
     <Screen className="flex-1">
@@ -138,7 +145,9 @@ export default function OnboardingScreen() {
       {current.body}
       <View className="mt-8 gap-3">
         {update.error && <ErrorNote message="Couldn't save your profile. Check your connection and try again." />}
+        {showErrors && Object.keys(bodyErrors).length > 0 && <ErrorNote message="Fix the highlighted fields, or skip this step." />}
         <Button title={last ? (update.isPending ? 'Saving…' : "Let's go") : 'Continue'} onPress={next} disabled={!current.valid || update.isPending} />
+        {last && <Button title="Skip for now" variant="secondary" onPress={() => finish(false)} disabled={update.isPending} />}
         {step > 0 && <Button title="Back" variant="ghost" onPress={() => setStep(step - 1)} />}
       </View>
     </Screen>

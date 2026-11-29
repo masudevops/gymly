@@ -2,6 +2,17 @@
 
 export type Level = 'beginner' | 'intermediate' | 'advanced';
 
+/**
+ * Program goals that half-match a user goal. Body-composition goals have no programs of their own:
+ * fat loss and recomposition are served by strength-and-size or general plans plus the calorie target.
+ */
+const PARTIAL_FIT: Record<string, string[]> = {
+  strength: ['hybrid'],
+  muscle: ['hybrid'],
+  recomposition: ['hybrid', 'muscle'],
+  fat_loss: ['general_fitness', 'hybrid'],
+};
+
 const LEVEL_RANK: Record<Level, number> = { beginner: 0, intermediate: 1, advanced: 2 };
 
 /** Distinct days-per-week values that have programs, ascending. */
@@ -26,7 +37,7 @@ export function defaultDayCount(trainingDays: number | null | undefined, availab
 /**
  * The program to badge "Recommended" for this experience level: an exact level match first,
  * otherwise the nearest level (ties go to the easier program). Among equally close plans, one built for
- * the user's goal wins; a strength-and-size (hybrid) plan half-matches both strength and muscle goals.
+ * the user's goal wins, then a related one (PARTIAL_FIT).
  * Featured plans are already promoted in their own row, so on a full tie a regular plan gets the badge.
  * Then list order. Null when there are no programs.
  */
@@ -38,7 +49,11 @@ export function recommendedProgramId<T extends { id: string; level: Level; goal?
   if (programs.length === 0) return null;
   const target = LEVEL_RANK[experience ?? 'beginner'];
   // Lower is better, compared left to right.
-  const goalFit = (p: T) => (!goal ? 1 : p.goal === goal ? 0 : p.goal === 'hybrid' && (goal === 'strength' || goal === 'muscle') ? 0.5 : 1);
+  const goalFit = (p: T) => {
+    if (!goal || !p.goal) return 1;
+    if (p.goal === goal) return 0;
+    return PARTIAL_FIT[goal]?.includes(p.goal) ? 0.5 : 1;
+  };
   const score = (p: T) => [Math.abs(LEVEL_RANK[p.level] - target), LEVEL_RANK[p.level], goalFit(p), p.featured ? 1 : 0];
   let best = programs[0];
   for (const p of programs) {

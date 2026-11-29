@@ -34,16 +34,17 @@ export async function signUp(page: Page, tag: string, o: Onboarding = {}) {
   await input(page, 'you@example.com').fill(email);
   await input(page, 'At least 8 characters').fill('Str0ngPass!');
   await tap(page, 'Create account');
-  await expect(visibleText(page, 'Step 1 of 4')).toBeVisible({ timeout: 20_000 });
+  await expect(visibleText(page, 'Step 1 of 5')).toBeVisible({ timeout: 20_000 });
   if (o.name) await input(page, 'What should we call you?').fill(o.name);
-  await tap(page, o.goal ?? 'Get stronger');
+  await tap(page, o.goal ?? 'Build strength');
   await tap(page, 'Continue');
   await tap(page, o.experience ?? 'Beginner');
   await tap(page, 'Continue');
   await page.getByRole('radio', { name: String(o.days ?? 3), exact: true }).filter({ visible: true }).click().catch(() => tap(page, String(o.days ?? 3)));
   await tap(page, 'Continue');
   await tap(page, o.unit === 'lb' ? 'Pounds (lb)' : 'Kilograms (kg)');
-  await tap(page, "Let's go");
+  await tap(page, 'Continue');
+  await tap(page, 'Skip for now'); // optional body profile
   await expect(visibleText(page, 'Start empty workout')).toBeVisible({ timeout: 20_000 });
   return email;
 }
